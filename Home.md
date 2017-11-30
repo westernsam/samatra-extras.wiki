@@ -2,7 +2,20 @@
 
 ## Start a new project
 ```bash
-./sbt new git@github.com:springernature/samatra.g8
+➜  projects ./sbt new git@github.com:springernature/samatra.g8            
+Java HotSpot(TM) 64-Bit Server VM warning: ignoring option MaxPermSize=256M; support was removed in 8.0
+[info] Loading global plugins from /home/sam/.sbt/0.13/plugins
+[info] Updating {file:/home/sam/.sbt/0.13/plugins/}global-plugins...
+[info] Resolving org.scala-sbt.ivy#ivy;2.3.0-sbt-2cf13e211b2cb31f0d3b317289dca70[info] Resolving org.fusesource.jansi#jansi;1.4 ...
+[info] Done updating.
+[info] Set current project to projects (in build file:/home/sam/projects/)
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+name [nameoftheproject]: myproject
+package [com.yourcomp]: 
+
+Template applied in ./myproject
 ```
 ## Running
 
@@ -30,6 +43,17 @@ object MyController extends Controller {
 ```
 
 ## Working with XML
+```scala
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.extras.responses.XmlResponses._
+
+object MyController extends Controller {
+  
+  get("/xml") { _ =>
+    <xml></xml>
+  }
+}
+```
 
 ## Working with Json
 
