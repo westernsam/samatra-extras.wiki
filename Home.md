@@ -89,7 +89,8 @@ object MyController extends Controller {
         .printRoutesTo(System.out)
       ).start()
   }
-}```
+}
+```
 
 ## Working with Futures
 
