@@ -161,6 +161,47 @@ object MyController extends Controller {
 ```
 
 ## Working with templates (mustache)
+The inline template reader here is only for show; file and classpath loader are provided.
+
+```scala
+import com.springer.samatra.extras.responses.{MustacheRenderer, TemplateRenderer, TemplateResponse}
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+
+object MyController extends Controller {
+
+  private val templateReader: String => Reader = _ =>
+    new StringReader("""
+      |<html>
+      | <body>
+      |   <h1>Hi there</h1>
+      |   <p>Keys and values were: </p>
+      |   <ul>
+      |   {{#params}}
+      |           <li>{{key}} = {{value}}</li>
+      |   {{/params}}
+      |   </ul>
+      | </body>
+      |</html>
+    """.stripMargin )
+
+  implicit val renderer: TemplateRenderer = new MustacheRenderer(Map(), templateReader, enableCache = true)
+
+  get("/templates") { req =>
+    TemplateResponse("example",
+      Map("params" -> req.queryStringMap.map {
+        case (k, v) => Map("key" -> k, "value" -> v.mkString(","))
+      })
+    )
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(System.out)
+    ).start()
+}
+```
 
 ## Headers, caching, and cookies
 
