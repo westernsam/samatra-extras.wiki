@@ -93,6 +93,33 @@ object MyController extends Controller {
 ```
 
 ## Working with Futures
+```scala
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.FutureResponses.Implicits._
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+
+import scala.concurrent.{ExecutionContext, Future}
+
+object MyController extends Controller {
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
+
+  get("/future-of-string") { _ =>
+    Future {
+      "SomeString"
+    }
+  }
+
+  def main(args: Array[String]): Unit = {
+    new WebServer(8080)
+      .addHandler(new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", MyController)
+        .printRoutesTo(System.out)
+      ).start()
+  }
+}
+```
 
 ## Combining Http requests into a response
 
