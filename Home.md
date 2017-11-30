@@ -72,7 +72,7 @@ object MyController extends Controller {
 
 ## Working with Json
 
-Samatra-extras comes with a primitive Map -> Json HttpResponse. However, If you plan to do lots with json it's recommended you add your own HttpResp for your choice of json library
+Samatra-extras comes with a primitive Map -> Json HttpResponse. However, If you plan to do lots with json it's recommended you [add your own HttpResp](#adding-your-own-httpresp-types) for your choice of json library
 
 ```scala
 import com.springer.samatra.extras.responses.JsonResponses.JsonResponse
@@ -121,7 +121,44 @@ object MyController extends Controller {
 }
 ```
 
-## Combining Http requests into a response
+## Working with http (async)
+Samatra doesn't care what you do. But it'll go easier for you if you use async http client. 
+
+```scala
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{ensureOkBodyAsString, ensureOk}
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig}
+import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
+import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+import scala.concurrent.ExecutionContext
+
+object MyController extends Controller {
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
+
+  val http: AsyncHttpClient = new DefaultAsyncHttpClient(new DefaultAsyncHttpClientConfig.Builder()
+    .setFollowRedirect(true)
+    .build()
+  )
+
+  def ipFromJson(json: String): String = json.substring(json.indexOf(""""origin": """") + 11, json.lastIndexOf('"'))
+
+  get("/whoami") { _ =>
+    for {
+      ip <- http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFuture.map(ipFromJson)
+      r <- http.prepareGet(s"https://www.whois.com/whois/$ip").execute(ensureOk).toFuture
+    } yield r.getResponseBodyAsStream
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(System.out)
+    ).start()
+}
+```
 
 ## Working with templates (mustache)
 
