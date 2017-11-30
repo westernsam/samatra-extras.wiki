@@ -33,29 +33,63 @@ Add the following to the VM options and run the Main
 ## Define some routes (named path params and regex)
 
 ```scala
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits._
 
 object MyController extends Controller {
   get("/himynameis/:name") { req => s"hi ${req.captured("name")}" }
   get("^/year/(\\d\\d\\d\\d)$".r) { req => s"hell0 the year ${req.captured(0)}" }
+
+  def main(args: Array[String]): Unit = {
+    new WebServer(8080)
+      .addHandler(new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", MyController)
+        .printRoutesTo(System.out)
+      ).start()
+  }
 }
 ```
 
 ## Working with XML
 ```scala
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
-import com.springer.samatra.extras.responses.XmlResponses._
+import com.springer.samatra.extras.responses.XmlResponses.fromXmlResponse
 
 object MyController extends Controller {
-  
-  get("/xml") { _ =>
-    <xml></xml>
+  get("/xml") { _ => <xml><hi></hi></xml> }
+
+  def main(args: Array[String]): Unit = {
+    new WebServer(8080)
+      .addHandler(new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", MyController)
+        .printRoutesTo(System.out)
+      ).start()
   }
 }
 ```
 
 ## Working with Json
+
+Samatra-extras comes with a primitive Map -> Json HttpResponse. However, If you plan to do lots with json it's recommended you add your own HttpResp for your choice of json library
+
+```scala
+import com.springer.samatra.extras.responses.JsonResponses.JsonResponse
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+
+object MyController extends Controller {
+  get("/json") { _ => JsonResponse(Map("a" -> "b")) }
+
+  def main(args: Array[String]): Unit = {
+    new WebServer(8080)
+      .addHandler(new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", MyController)
+        .printRoutesTo(System.out)
+      ).start()
+  }
+}```
 
 ## Working with Futures
 
