@@ -1,6 +1,6 @@
 # Welcome to the samatra-extras cookbook!
 
-## table of contents
+## Table of contents
 * [Start a new project](#start-a-new-project)
 * [Running](#running)
 * [Define some routes ](#define-some-routes)
@@ -8,7 +8,7 @@
 * [Working with Json](#working-with-json)
 * [Working with Futures](#working-with-futures)
 * [Working with http requests](#working-with-http-requests)
-
+* [Working with templates (mustache)](#working-with-templates-mustache)
 
 ## Start a new project
 ```bash
