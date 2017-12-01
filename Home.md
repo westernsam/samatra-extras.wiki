@@ -276,15 +276,6 @@ object MyController extends Controller {
 
   implicit val ex: ExecutionContext = ExecutionContext.global
 
-  val random = new Random()
-
-  get("/infinite-stream") { _ =>
-    (_, resp) => {
-      while (true)
-        resp.getOutputStream.write(random.nextInt())
-    }
-  }
-
   def copy(input: InputStream, output: OutputStream): Unit = {
     val buffer = new Array[Byte](4 * 1024)
     var n = 0
@@ -295,19 +286,26 @@ object MyController extends Controller {
       output.write(buffer, 0, n)
     }
   }
-  
+
   val http: AsyncHttpClient = new DefaultAsyncHttpClient(new DefaultAsyncHttpClientConfig.Builder()
     .setFollowRedirect(true)
     .build()
   )
 
-  get("/infinite-proxy") { _ =>
+  get("/infinite-stream") { _ =>
+    val random = new Random()
     (_, resp) => {
+      while (true)
+        resp.getOutputStream.write(random.nextInt())
+    }
+  }
+
+  get("/infinite-proxy") { _ =>
+    (_, resp) =>
       ByteStream(http, http.prepareGet("http://localhost:8080/infinite-stream").build()) match {
         case Left(t) => Halt(500, Some(t))
         case Right(in) => copy(in, resp.getOutputStream)
       }
-    }
   }
 
   def main(args: Array[String]): Unit = new WebServer(8080)
