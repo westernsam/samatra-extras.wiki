@@ -164,6 +164,8 @@ object MyController extends Controller {
 The inline template reader here is only for show; file and classpath loader are provided.
 
 ```scala
+import java.io.{Reader, StringReader}
+
 import com.springer.samatra.extras.responses.{MustacheRenderer, TemplateRenderer, TemplateResponse}
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
@@ -175,21 +177,28 @@ object MyController extends Controller {
       |<html>
       | <body>
       |   <h1>Hi there</h1>
+      |   {{#case-class}}
+      |     <p>Case classes can be used e.g. "{{field}}"</p>
+      |   {{/case-class}}
       |   <p>Keys and values were: </p>
       |   <ul>
-      |   {{#params}}
-      |           <li>{{key}} = {{value}}</li>
-      |   {{/params}}
+      |     {{#params}}
+      |       <li>{{key}} = {{value}}</li>
+      |     {{/params}}
       |   </ul>
       | </body>
       |</html>
     """.stripMargin )
 
+  case class CaseClass(field: String)
+
   implicit val renderer: TemplateRenderer = new MustacheRenderer(Map(), templateReader, enableCache = true)
 
   get("/templates") { req =>
     TemplateResponse("example",
-      Map("params" -> req.queryStringMap.map {
+      Map(
+        "case-class" -> CaseClass(field = "value"),
+        "params" -> req.queryStringMap.map {
         case (k, v) => Map("key" -> k, "value" -> v.mkString(","))
       })
     )
@@ -202,7 +211,6 @@ object MyController extends Controller {
     ).start()
 }
 ```
-
 ## Headers, caching, and cookies
 
 ## Streaming
