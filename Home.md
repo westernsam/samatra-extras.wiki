@@ -35,13 +35,14 @@ source .runenv ; ./sbt run
 ```
 
 ### from intellij
-Samatra embraces [12 factor apps](https://12factor.net/), specifically it supports ["The twelve-factor app stores config in environment variables"](https://12factor.net/config), by providing utilities for loading env variables using dark reflectomagic. Don't worry about it and do this when running from Intellij:
+Samatra embraces [12 factor apps](https://12factor.net/), specifically it supports ["The twelve-factor app stores config in environment variables"](https://12factor.net/config), by providing utilities for loading env variables using dark reflectomagic. Don't worry about it and add the following VM option when running from Intellij:
 ```
 -javaagent:tools/property-loading/loadenv.jar=.runenv 
 ```
+The giterate template also provides a .testenv for test prooperties.
 
 ## Define some routes 
-Named path params and regex, GET, PUT, POST, G
+Named path params and regex, GET, HEAD, POST - you can guess the rest.
 
 ```scala
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
@@ -228,6 +229,32 @@ object MyController extends Controller {
 }
 ```
 ## Headers, caching, and cookies
+```scala
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.CacheStrategies
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+import com.springer.samatra.routing.StandardResponses.{AddCookie, WithCookies, WithHeaders}
+object MyController extends Controller {
+
+
+  get("/caching") { _ =>
+    WithHeaders("X-My-Header" -> "Value") {
+      WithCookies(Seq(AddCookie("cookie", "value", domain = "mycorp.org"))) {
+        CacheStrategies.revalidateWithStrongEtag() {
+          "Result"
+        }
+      }
+    }
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(System.out)
+    ).start()
+}
+```
 
 ## Streaming
 
