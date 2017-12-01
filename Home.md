@@ -3,7 +3,11 @@
 ## table of contents
 * [Start a new project](#start-a-new-project)
 * [Running](#running)
-* [Running](#running)
+* [Define some routes ](#define-some-routes)
+* [Working with XML](#working-with-xml)
+* [Working with Json](#working-with-json)
+* [Working with Futures](#working-with-futures)
+* [Working with http requests](#working-with-http-requests)
 
 
 ## Start a new project
@@ -132,8 +136,9 @@ object MyController extends Controller {
 }
 ```
 
-## Working with http (async)
+## Working with http requests
 Samatra doesn't care what you do. But it'll go easier for you if you use async http client. 
+If you use [async http client](https://github.com/AsyncHttpClient/async-http-client) as your http client you can [test in memory](#functional-testing-an-application), and your solution will be async, non-blocking and webscale
 
 ```scala
 import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
