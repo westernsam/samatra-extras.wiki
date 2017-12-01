@@ -1,5 +1,11 @@
 # Welcome to the samatra-extras cookbook!
 
+## table of contents
+* [Start a new project](#start-a-new-project)
+* [Running](#running)
+* [Running](#running)
+
+
 ## Start a new project
 ```bash
 ➜  projects ./sbt new git@github.com:springernature/samatra.g8            
@@ -30,16 +36,21 @@ Add the following to the VM options and run the Main
 -javaagent:tools/property-loading/loadenv.jar=.runenv 
 ```
 
-## Define some routes (named path params and regex)
+## Define some routes 
+Named path params and regex, GET, PUT, POST, G
 
 ```scala
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
-import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.Routings.{Controller, HeadersOnly}
 import com.springer.samatra.routing.StandardResponses.Implicits._
+import com.springer.samatra.routing.StandardResponses.Redirect
 
 object MyController extends Controller {
   get("/himynameis/:name") { req => s"hi ${req.captured("name")}" }
   get("^/year/(\\d\\d\\d\\d)$".r) { req => s"hell0 the year ${req.captured(0)}" }
+
+  head("/head") { _ => HeadersOnly("foo" -> "bar") }
+  post("/post") { req => Redirect(s"/himynameis/${req.queryStringParamValue("name")}") }
 
   def main(args: Array[String]): Unit = {
     new WebServer(8080)
