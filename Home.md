@@ -10,6 +10,7 @@
 * [Working with http requests](#working-with-http-requests)
 * [Working with templates (mustache)](#working-with-templates-mustache)
 * [Streaming](#streaming)
+* [Adding your own HttpResp's](#adding-your-own-httpresps)
 
 ## Start a new project
 ```bash
@@ -316,8 +317,42 @@ object MyController extends Controller {
 }
 ```
 
-## Adding your own HttpResp types
+## Adding your own HttpResp's
+Easy. Controller routes must return a [HttpResp](https://github.com/springernature/samatra/blob/9e2ac8e12adbf7f7b6e5b4bf64b5f372c77c6fc4/src/main/scala/com/springer/samatra/routing/Routings.scala#L21). Implement one and optionally make it an implicit conversion/class. Here's a worked example for Json4S JValue's:
 
+```sbt
+libraryDependencies += "org.json4s" %% "json4s-native" % "3.5.0"
+```
+
+```scala
+import javax.servlet.http.{HttpServletRequest, HttpServletResponse}
+
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.{Controller, HttpResp}
+import org.json4s.JsonAST.{JObject, JString, JValue}
+import org.json4s.native.JsonMethods._
+
+object MyController extends Controller {
+
+  implicit class Json4SResponse(json: JValue) extends HttpResp {
+    override def process(req: HttpServletRequest, response: HttpServletResponse): Unit = {
+      response.setContentType("application/json")
+      response.setStatus(200)
+      response.getWriter.write(pretty(render(json)))
+    }
+  }
+  
+  get("/json4s") { _ =>
+    JObject("a" -> JString("b"))
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(System.out)
+    ).start()
+}
+```
 ## statsd metrics
 
 ## logging
