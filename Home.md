@@ -9,6 +9,7 @@
 * [Working with Futures](#working-with-futures)
 * [Working with http requests](#working-with-http-requests)
 * [Working with templates (mustache)](#working-with-templates-mustache)
+* [Headers, Caching and Cookies](#headers-caching-and-cookies)
 * [Streaming](#streaming)
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
 
@@ -231,14 +232,20 @@ object MyController extends Controller {
 }
 ```
 ## Headers, caching, and cookies
+Headers and Cookies should be fairly easy to work out from an example. There are 4 CachingStrategies 
+* noStore = don't store anywhere
+* noRevalidate = don't provide ETag support - cache with Private/Public visibility for optional maxAge
+* revalidateWithStrongEtag = strong ETag with md5 of content returned. Good for saving on the wire but not for avoiding work
+* revalidate = weak ETag using etagStrategy. This can save work - it's up to you to generate the ETag value from the request
+
 ```scala
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.CacheStrategies
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
 import com.springer.samatra.routing.StandardResponses.{AddCookie, WithCookies, WithHeaders}
-object MyController extends Controller {
 
+object MyController extends Controller {
 
   get("/caching") { _ =>
     WithHeaders("X-My-Header" -> "Value") {
