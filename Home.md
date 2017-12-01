@@ -35,7 +35,7 @@ source .runenv ; ./sbt run
 ```
 
 ### from intellij
-Add the following to the VM options and run the Main
+Samatra embraces [12 factor apps](https://12factor.net/), specifically it supports ["The twelve-factor app stores config in environment variables"](https://12factor.net/config), by providing utilities for loading env variables using dark reflectomagic. Don't worry about it and do this when running from Intellij:
 ```
 -javaagent:tools/property-loading/loadenv.jar=.runenv 
 ```
