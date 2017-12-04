@@ -114,6 +114,8 @@ object MyController extends Controller {
 ```
 
 ## Working with Futures
+When you return a future from a controller, it's no longer run on the jetty thread. You need to specify an implicit execution context for the future to be run on. The future can wrap anything that can be converted into a HttpResp.
+
 ```scala
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.FutureResponses.Implicits._
