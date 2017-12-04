@@ -13,6 +13,7 @@
 * [Streaming](#streaming)
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
 * [Metrics](#metrics)
+* [Logging](#logging)
 
 ## Start a new project
 ```bash
@@ -451,8 +452,45 @@ object MyController extends Controller {
 2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter webapp._whoami.responses.2xx
 2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (webapp._whoami.responsetime, 1040)
 ```
-
 ## logging
+Samatra-extras has built in support for logback classic. Extending EnvConfiguredLogging allows the LOGBACK_XML_PATH env property to set the logback xml configuration. [Sentry](https://docs.sentry.io/clients/java/modules/logback/), [log stash](https://github.com/logstash/logstash-logback-encoder) or whatever appenders you want can be set up there. Samatra-extras also provides a Logger trait for convenience. 
+
+```xml
+<!--logback.xml, somewhere on the classpath-->
+<configuration>
+    <appender name="Console" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%date [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <root level="${LOG_LEVEL}">
+        <appender-ref ref="Console"/>
+    </root>
+</configuration>
+```
+
+```scala
+import com.springer.samatra.extras.logging.EnvConfiguredLogging
+import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+
+object MyController extends Controller with EnvConfiguredLogging with Logger { self =>
+
+  get("/withlogging") { req =>
+    log.info(s"Hi there ${req.path}")
+
+    "hello"
+  }
+
+  def main(args: Array[String]): Unit =
+    new WebServer(8080)
+      .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(self)
+    ).start()
+}
+```
 
 ## Unit testing a controller
 
@@ -468,7 +506,7 @@ object MyController extends Controller {
 ### user realm
 ### websockets
 ### http2
-Configuring http2 is pretty simple, if you are letting someone else terminate your SSL connection (e.g. CDN, haproxy). If you're doing that yourself via jetty them there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
+Configuring http2 is pretty simple, if you are letting someone else terminate your TSL connection (e.g. CDN, haproxy). If you're doing that yourself via jetty them there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
 
 ```sbt
 libraryDependencies += "org.eclipse.jetty.http2" % "http2-server" % "9.4.7.v20170914"
