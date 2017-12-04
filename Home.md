@@ -505,7 +505,6 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
     req => req.getUri.getHost.replaceAll("\\.", "-")
   )
 
-
   get("/myipaddress") { req =>
     log.info(s"Hi there ${req.path}")
 
