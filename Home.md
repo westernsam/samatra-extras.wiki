@@ -327,7 +327,7 @@ object MyController extends Controller {
 ```
 
 ## Adding your own HttpResp's
-Easy. Controller routes must return a [HttpResp](https://github.com/springernature/samatra/blob/9e2ac8e12adbf7f7b6e5b4bf64b5f372c77c6fc4/src/main/scala/com/springer/samatra/routing/Routings.scala#L21). Implement one and optionally make it an implicit conversion/class. These can be used with Future's and headers etc. Here's a worked example for Json4S JValue's:
+Easy. Controller routes must return a [HttpResp](https://github.com/springernature/samatra/blob/9e2ac8e12adbf7f7b6e5b4bf64b5f372c77c6fc4/src/main/scala/com/springer/samatra/routing/Routings.scala#L21). Implement one and optionally make it implicit. These can be used with Futures, Headers etc. Here's a worked example for Json4S JValue's:
 
 ```sbt
 libraryDependencies += "org.json4s" %% "json4s-native" % "3.5.0"
