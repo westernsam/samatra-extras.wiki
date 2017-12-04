@@ -374,7 +374,7 @@ object MyController extends Controller {
 ### static resources
 ### error page
 ### gzip
-### jmx
+### user realm
 ### http2
 Configuring http2 is pretty simple, if you are letting someone else terminate your SSL connection (e.g. CDN, haproxy). If you're doing that yourself via jetty them there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
 
