@@ -360,7 +360,30 @@ object MyController extends Controller {
     ).start()
 }
 ```
-## statsd metrics
+## Metrics
+If you're using statd you're in luck! We probably need to abstract this a bit more for other metrics monitoring; the current infrastructure is pretty statsd specific. Let's assume you're using statsd for now... what do you get:
+* Jvm and OS level stats
+  * Heap
+  * Non-heap
+  * GC
+  * thread info
+  * uptime
+  * file descriptor count and limit
+  * num cpus
+  * jetty_threads
+* Web
+  * 2xx, 3xx, 4xx, 5xx
+  * total
+  * response time
+* Per Route
+  * 2xx, 3xx, 4xx, 5xx
+  * total
+  * response time
+* Http dependencies
+    * 2xx, 3xx, 4xx, 5xx
+  * total
+  * response time
+
 
 ## logging
 
