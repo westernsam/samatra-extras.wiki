@@ -587,8 +587,75 @@ class ExampleUnitTest extends FunSpec with ScalaFutures {
   }
 }
 ```
-
 ## Functional testing an application
+Samatra-testing provides utilities to test any servlet and filter in memory. You can also bake in stubs for your apps dependencies, and it's super quick.
+
+```scala
+import java.nio.ByteBuffer
+import javax.servlet._
+import javax.servlet.http.HttpServletResponse
+
+import com.springer.samatra.extras.ApplicationError
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{StatusCode, ensureOk}
+import com.springer.samatra.extras.responses.JettySpecificResponses.fromByteBuffer
+import com.springer.samatra.routing.FutureResponses.fromFutureWithTimeout
+import com.springer.samatra.routing.Routings.{Controller, Routes}
+import com.springer.samatra.routing.StandardResponses.Halt
+import com.springer.samatra.routing.StandardResponses.Implicits._
+import com.springer.samatra.testing.asynchttp.{InMemoryBackend, ServerConfig}
+import org.asynchttpclient.AsyncHttpClient
+import org.scalatest.FunSpec
+import org.scalatest.Matchers._
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+
+import scala.concurrent.ExecutionContext
+
+class ExampleFunctionalTest extends FunSpec with InMemoryBackend {
+
+  implicit val ec: ExecutionContext = ExecutionContext.global
+
+  class ProxyExampleController(httpClient: => AsyncHttpClient, baseUrl: String)(implicit ec: ExecutionContext) extends Controller {
+    get("/proxy/(.*)".r) { req =>
+      fromFutureWithTimeout(2000, {
+        val request = httpClient.prepareGet(s"$baseUrl/${req.captured(0)}").execute(ensureOk).toFutureEither
+        for {
+          proxy <- request
+        } yield {
+          proxy.map(_.getResponseBodyAsByteBuffer)
+        } match {
+          case Right(bb: ByteBuffer) => fromByteBuffer(bb)
+          case Left(StatusCode(code)) => Halt(code)
+          case Left(err) => Halt(500, Some(ApplicationError(err)))
+        }
+      })
+    }
+  }
+
+  lazy val http: AsyncHttpClient = client(new ServerConfig {
+    mount("/*", new Filter {
+      override def init(filterConfig: FilterConfig): Unit = ()
+      override def destroy(): Unit = ()
+      override def doFilter(request: ServletRequest, response: ServletResponse, chain: FilterChain): Unit = {
+        response.asInstanceOf[HttpServletResponse].addHeader("X-Served-By", "samatra")
+        chain.doFilter(request, response)
+      }
+    })
+    mount("/*", Routes(new ProxyExampleController(http, "")))
+    mount("/hello/*", Routes(new Controller {
+      get("/yo") { _ =>
+        "Result"
+      }
+    }))
+  })
+
+  it("should proxy") {
+    val result = http.prepareGet("/proxy/hello/yo").execute().get
+    result.getStatusCode shouldBe 200
+    result.getHeader("X-Served-By") shouldBe "samatra"
+    result.getResponseBody shouldBe "Result"
+  }
+}
+``` 
 
 ## In memory wiremock and webdriver
 
