@@ -14,7 +14,7 @@
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
 * [Metrics](#metrics)
 * [Logging](#logging)
-
+* [Unit testing a controller](#unit-testing-a-controller)
 ## Start a new project
 ```bash
 ➜  projects ./sbt new git@github.com:springernature/samatra.g8            
@@ -462,7 +462,7 @@ object MyController extends Controller {
 2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter webapp._whoami.responses.2xx
 2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (webapp._whoami.responsetime, 1040)
 ```
-## logging
+## Logging
 Samatra-extras has built in support for logback classic. Extending EnvConfiguredLogging allows the LOGBACK_XML_PATH env property to set the logback xml configuration. [Sentry](https://docs.sentry.io/clients/java/modules/logback/), [log stash](https://github.com/logstash/logstash-logback-encoder) or whatever appenders you want can be set up there. Samatra-extras also provides a Logger trait for convenience. The example below also shows logging requests from jetty and aysnchttpclient.
 
 ```xml
@@ -533,6 +533,57 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
 ```
 
 ## Unit testing a controller
+```scala
+import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+import com.springer.samatra.routing.Routings.{Controller, Routes}
+import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+import com.springer.samatra.routing.StandardResponses.{AddCookie, StringResp, WithCookies, WithHeaders}
+import com.springer.samatra.testing.unit.ControllerTestHelpers._
+import org.scalatest.FunSpec
+import org.scalatest.Matchers._
+import org.scalatest.concurrent.ScalaFutures
+
+import scala.concurrent.{ExecutionContext, Future}
+
+class ExampleUnitTest extends FunSpec with ScalaFutures {
+
+  implicit val ec : ExecutionContext = ExecutionContext.global
+
+  val routes: Routes = new Controller {
+
+    get("/hello/:name") { req =>
+      Future {
+        WithCookies(Seq(AddCookie("cookie", req.cookie("cookie").get))) {
+          WithHeaders("a" -> "b") {
+            req.captured("name")
+          }
+        }
+      }
+    }
+  }
+
+  it("is possible to match on the case classes returned from the route") {
+    whenReady(routes.get("/hello/sam")) { result =>
+      result shouldBe WithCookies(Seq(AddCookie("cookie", "expectedValue"))) {
+        WithHeaders("a" -> "b") {
+          StringResp("sam")
+        }
+      }
+    }
+  }
+
+  it("is also possible to run the result of the request and look at statuscode, headers, cookies and body") {
+    whenReady(routes.get("/hello/sam")) { result =>
+      val (statusCode, headers, cookies, body) = result.run()
+
+      statusCode shouldBe 200
+      headers("a") shouldBe Seq("b")
+      cookies.head.getName shouldBe "cookie"
+      new String(body) shouldBe "sam"
+    }
+  }
+}
+```
 
 ## Functional testing an application
 
