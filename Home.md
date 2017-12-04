@@ -383,7 +383,77 @@ If you're using statd you're in luck! We probably need to abstract this a bit mo
     * 2xx, 3xx, 4xx, 5xx
   * total
   * response time
+```scala
+import com.springer.samatra.extras.asynchttp.MetricsCollectingAsyncHttp
+import com.springer.samatra.extras.metrics.MetricsHandlers.gzipWebAndRouteMetrics
+import com.springer.samatra.extras.metrics.{JvmMetricsCollector, JvmMetricsCollectorStatsDService, MetricsStatsdClient}
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import com.timgroup.statsd.{NonBlockingStatsDClient, StatsDClient}
+import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClientConfig}
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers._
+import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
+import com.springer.samatra.routing.FutureResponses.Implicits._
 
+import scala.concurrent.ExecutionContext
+
+object MyController extends Controller {
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
+
+  def ipFromJson(json: String): String = json.substring(json.indexOf(""""origin": """") + 11, json.lastIndexOf('"'))
+
+  val statsd: StatsDClient = new NonBlockingStatsDClient(s"services.com.yourcomp.cf.${sys.env("ENV")}",
+    sys.env.getOrElse("STATSD_HOST", "localhost"),
+    sys.env.getOrElse("STATSD_PORT", "8080").toInt)
+
+  val statsdClient: MetricsStatsdClient = MetricsStatsdClient.newStatsDClient(statsd, sys.env("ENV"))
+
+  //record metrics on http dependencies
+  val http: AsyncHttpClient = MetricsCollectingAsyncHttp(new DefaultAsyncHttpClientConfig.Builder()
+    .setIoThreadsCount(1)
+    .setKeepAlive(true)
+    .setConnectTimeout(1000)
+    .setRequestTimeout(2000)
+    .setMaxConnectionsPerHost(20)
+    .setFollowRedirect(true),
+    statsdClient,
+    req => req.getUri.getHost.replaceAll("\\.", "-")
+  )
+
+  //record jvm, os and jetty stats - every 10 seconds
+  new JvmMetricsCollectorStatsDService(new JvmMetricsCollector, statsd, sys.env.getOrElse("CF_INSTANCE_INDEX", "LOCAL")).initialise()
+
+  get("/whoami") { _ =>
+    for {
+      ip <- http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFuture.map(ipFromJson)
+      r <- http.prepareGet(s"https://www.whois.com/whois/$ip").execute(ensureOk).toFuture
+    } yield r.getResponseBodyAsStream
+  }
+
+  def main(args: Array[String]): Unit =
+    new WebServer(8080)
+      //record web and route metrics
+      .addHandler(gzipWebAndRouteMetrics(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(System.out), statsdClient)
+    ).start()
+}
+```
+```
+2017-12-04 12:19:41,068 [AsyncHttpClient-2-1] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter dependency.httpbin-org.responses.2xx
+2017-12-04 12:19:41,069 [AsyncHttpClient-2-1] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter dependency.httpbin-org
+2017-12-04 12:19:41,072 [AsyncHttpClient-2-1] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (dependency.responsetime.httpbin-org, 262)
+2017-12-04 12:19:41,796 [AsyncHttpClient-2-1] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter dependency.www-whois-com.responses.2xx
+2017-12-04 12:19:41,796 [AsyncHttpClient-2-1] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter dependency.www-whois-com
+2017-12-04 12:19:41,796 [AsyncHttpClient-2-1] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (dependency.responsetime.www-whois-com, 717)
+2017-12-04 12:19:41,823 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter webapp.requests
+2017-12-04 12:19:41,823 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter webapp.responses.2xx
+2017-12-04 12:19:41,823 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (webapp.responsetime, 1035)
+2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter webapp._whoami.responses.2xx
+2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (webapp._whoami.responsetime, 1040)
+```
 
 ## logging
 
