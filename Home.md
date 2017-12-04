@@ -376,5 +376,52 @@ object MyController extends Controller {
 ### gzip
 ### jmx
 ### http2
-### configuring the webserver
+Configuring http2 is pretty simple, if you are letting someone else terminate your SSL connection (e.g. CDN, haproxy). If you're doing that yourself via jetty them there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
 
+```sbt
+libraryDependencies += "org.eclipse.jetty.http2" % "http2-server" % "9.4.7.v20170914"
+```
+
+```scala
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+import org.eclipse.jetty.http2.server.HTTP2ServerConnectionFactory
+import org.eclipse.jetty.server._
+
+object MyController extends Controller {
+
+  get("/http2") { _ =>
+    "HTTP2!"
+  }
+
+  def configureConnector(sc: ServerConnector): Unit = sc.addConnectionFactory(new HTTP2ServerConnectionFactory(new HttpConfiguration()))
+
+  def main(args: Array[String]): Unit = new WebServer(8080, configureConnector)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(System.out)
+    ).start()
+}
+```
+```bash
+curl -v --http2 http://localhost:8080/http2
+*   Trying 127.0.0.1...
+* Connected to localhost (127.0.0.1) port 8080 (#0)
+> GET /http2 HTTP/1.1
+> Host: localhost:8080
+> User-Agent: curl/7.46.0
+> Accept: */*
+> Connection: Upgrade, HTTP2-Settings
+> Upgrade: h2c
+> HTTP2-Settings: AAMAAABkAAQAAP__
+> 
+< HTTP/1.1 200 OK
+< Date: Mon, 04 Dec 2017 10:21:29 GMT
+< Content-Type: text/plain
+< Content-Length: 6
+< Server: Jetty(9.4.7.v20170914)
+< 
+* Connection #0 to host localhost left intact
+HTTP2!%                               
+```
