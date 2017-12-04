@@ -12,6 +12,7 @@
 * [Headers, Caching and Cookies](#headers-caching-and-cookies)
 * [Streaming](#streaming)
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
+* [Metrics](#metrics)
 
 ## Start a new project
 ```bash
