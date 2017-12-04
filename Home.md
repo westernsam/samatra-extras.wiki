@@ -362,7 +362,7 @@ object MyController extends Controller {
 }
 ```
 ## Metrics
-If you're using statd you're in luck! We probably need to abstract this a bit more for other metrics monitoring; the current infrastructure is pretty statsd specific. Let's assume you're using statsd for now... what do you get:
+If you're using statsd you're in luck! We probably need to abstract this a bit more for other metrics monitoring; the current infrastructure is pretty statsd specific. Let's assume you're using statsd for now... what do you get:
 * Jvm and OS level stats
   * Heap
   * Non-heap
@@ -381,7 +381,7 @@ If you're using statd you're in luck! We probably need to abstract this a bit mo
   * total
   * response time
 * Http dependencies
-    * 2xx, 3xx, 4xx, 5xx
+  * 2xx, 3xx, 4xx, 5xx
   * total
   * response time
 ```scala
@@ -413,11 +413,7 @@ object MyController extends Controller {
 
   //record metrics on http dependencies
   val http: AsyncHttpClient = MetricsCollectingAsyncHttp(new DefaultAsyncHttpClientConfig.Builder()
-    .setIoThreadsCount(1)
     .setKeepAlive(true)
-    .setConnectTimeout(1000)
-    .setRequestTimeout(2000)
-    .setMaxConnectionsPerHost(20)
     .setFollowRedirect(true),
     statsdClient,
     req => req.getUri.getHost.replaceAll("\\.", "-")
