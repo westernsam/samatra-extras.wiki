@@ -508,9 +508,7 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
   get("/myipaddress") { req =>
     log.info(s"Hi there ${req.path}")
 
-    for {
-      ip <- http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFuture
-    } yield ip
+    http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFuture
   }
 
   def main(args: Array[String]): Unit =
