@@ -15,6 +15,8 @@
 * [Metrics](#metrics)
 * [Logging](#logging)
 * [Unit testing a controller](#unit-testing-a-controller)
+* [Functionally testing an application](#functionally-testing-an-application)
+
 ## Start a new project
 ```bash
 ➜  projects ./sbt new git@github.com:springernature/samatra.g8            
@@ -587,7 +589,7 @@ class ExampleUnitTest extends FunSpec with ScalaFutures {
   }
 }
 ```
-## Functional testing an application
+## Functionally testing an application
 Samatra-testing provides utilities to test any servlet and filter in memory. You can also bake in stubs for your apps dependencies, and it's super quick.
 
 ```scala
@@ -614,7 +616,7 @@ class ExampleFunctionalTest extends FunSpec with InMemoryBackend {
 
   implicit val ec: ExecutionContext = ExecutionContext.global
 
-  class ProxyExampleController(httpClient: => AsyncHttpClient, baseUrl: String)(implicit ec: ExecutionContext) extends Controller {
+  class ProxyExampleController(httpClient: => AsyncHttpClient, baseUrl: String) extends Controller {
     get("/proxy/(.*)".r) { req =>
       fromFutureWithTimeout(2000, {
         val request = httpClient.prepareGet(s"$baseUrl/${req.captured(0)}").execute(ensureOk).toFutureEither
