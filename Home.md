@@ -389,6 +389,7 @@ import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
 import org.eclipse.jetty.http2.server.HTTP2ServerConnectionFactory
 import org.eclipse.jetty.server._
+import org.eclipse.jetty.servlets.PushCacheFilter
 
 object MyController extends Controller {
 
@@ -400,6 +401,7 @@ object MyController extends Controller {
 
   def main(args: Array[String]): Unit = new WebServer(8080, configureConnector)
     .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addFilter(new PushCacheFilter(), "/*")
       .addRoutes("/*", MyController)
       .printRoutesTo(System.out)
     ).start()
