@@ -327,7 +327,7 @@ object MyController extends Controller {
 ```
 
 ## Adding your own HttpResp's
-Easy. Controller routes must return a [HttpResp](https://github.com/springernature/samatra/blob/9e2ac8e12adbf7f7b6e5b4bf64b5f372c77c6fc4/src/main/scala/com/springer/samatra/routing/Routings.scala#L21). Implement one and optionally make it an implicit conversion/class. Here's a worked example for Json4S JValue's:
+Easy. Controller routes must return a [HttpResp](https://github.com/springernature/samatra/blob/9e2ac8e12adbf7f7b6e5b4bf64b5f372c77c6fc4/src/main/scala/com/springer/samatra/routing/Routings.scala#L21). Implement one and optionally make it an implicit conversion/class. These can be used with Future's and headers etc. Here's a worked example for Json4S JValue's:
 
 ```sbt
 libraryDependencies += "org.json4s" %% "json4s-native" % "3.5.0"
@@ -338,10 +338,16 @@ import javax.servlet.http.{HttpServletRequest, HttpServletResponse}
 
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.{Controller, HttpResp}
+import com.springer.samatra.routing.StandardResponses.WithHeaders
 import org.json4s.JsonAST.{JObject, JString, JValue}
 import org.json4s.native.JsonMethods._
+import com.springer.samatra.routing.FutureResponses.Implicits._
+
+import scala.concurrent.{ExecutionContext, Future}
 
 object MyController extends Controller {
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
 
   implicit class Json4SResponse(json: JValue) extends HttpResp {
     override def process(req: HttpServletRequest, response: HttpServletResponse): Unit = {
@@ -350,9 +356,13 @@ object MyController extends Controller {
       response.getWriter.write(pretty(render(json)))
     }
   }
-  
+
   get("/json4s") { _ =>
-    JObject("a" -> JString("b"))
+    Future {
+      WithHeaders("X-Served-By" -> "me") {
+        Json4SResponse(JObject("a" -> JString("b")))
+      }
+    }
   }
 
   def main(args: Array[String]): Unit = new WebServer(8080)
