@@ -453,7 +453,7 @@ object MyController extends Controller {
 2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (webapp._whoami.responsetime, 1040)
 ```
 ## logging
-Samatra-extras has built in support for logback classic. Extending EnvConfiguredLogging allows the LOGBACK_XML_PATH env property to set the logback xml configuration. [Sentry](https://docs.sentry.io/clients/java/modules/logback/), [log stash](https://github.com/logstash/logstash-logback-encoder) or whatever appenders you want can be set up there. Samatra-extras also provides a Logger trait for convenience. 
+Samatra-extras has built in support for logback classic. Extending EnvConfiguredLogging allows the LOGBACK_XML_PATH env property to set the logback xml configuration. [Sentry](https://docs.sentry.io/clients/java/modules/logback/), [log stash](https://github.com/logstash/logstash-logback-encoder) or whatever appenders you want can be set up there. Samatra-extras also provides a Logger trait for convenience. The example below also shows logging requests from jetty and aysnchttpclient.
 
 ```xml
 <!--logback.xml, somewhere on the classpath-->
@@ -463,6 +463,7 @@ Samatra-extras has built in support for logback classic. Extending EnvConfigured
             <pattern>%date [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
+    <logger name="com.springer.samatra.extras.asynchttp" level="DEBUG"/>
     <root level="${LOG_LEVEL}">
         <appender-ref ref="Console"/>
     </root>
@@ -470,25 +471,57 @@ Samatra-extras has built in support for logback classic. Extending EnvConfigured
 ```
 
 ```scala
+import com.springer.samatra.extras.asynchttp.MetricsCollectingAsyncHttp
 import com.springer.samatra.extras.logging.EnvConfiguredLogging
+import com.springer.samatra.extras.metrics.MetricsStatsdClient
 import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+import com.timgroup.statsd.{NonBlockingStatsDClient, StatsDClient}
+import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClientConfig}
+import org.eclipse.jetty.server.Slf4jRequestLog
+import org.eclipse.jetty.server.handler.RequestLogHandler
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ensureOkBodyAsString
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
 
-object MyController extends Controller with EnvConfiguredLogging with Logger { self =>
+import scala.concurrent.ExecutionContext
 
-  get("/withlogging") { req =>
+object MyController extends Controller with EnvConfiguredLogging with Logger {
+  self =>
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
+
+  val statsd: StatsDClient = new NonBlockingStatsDClient(s"services.com.yourcomp.cf.${sys.env("ENV")}",
+    sys.env.getOrElse("STATSD_HOST", "localhost"),
+    sys.env.getOrElse("STATSD_PORT", "8080").toInt)
+
+  val statsdClient: MetricsStatsdClient = MetricsStatsdClient.newStatsDClient(statsd, sys.env("ENV"))
+
+  val http: AsyncHttpClient = MetricsCollectingAsyncHttp(new DefaultAsyncHttpClientConfig.Builder()
+    .setKeepAlive(true)
+    .setFollowRedirect(true),
+    statsdClient,
+    req => req.getUri.getHost.replaceAll("\\.", "-")
+  )
+
+
+  get("/myipaddress") { req =>
     log.info(s"Hi there ${req.path}")
 
-    "hello"
+    for {
+      ip <- http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFuture
+    } yield ip
   }
 
   def main(args: Array[String]): Unit =
     new WebServer(8080)
       .addHandler(new WebappContextHandler with RoutePrinting {}
-      .addRoutes("/*", MyController)
-      .printRoutesTo(self)
-    ).start()
+        .addRoutes("/*", MyController)
+        .printRoutesTo(self))
+      .addHandler(new RequestLogHandler {
+        setRequestLog(new Slf4jRequestLog)
+      }).start()
 }
 ```
 
