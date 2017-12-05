@@ -540,6 +540,9 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
 
 ## Unit testing a controller
 Use mocks, do what you like. But do consider giving up if your controller unit tests are providing more aggravation than value. [Functional tests can be fast too.](#functionally-testing-an-application)
+```sbt
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.4.1" % "test"
+```
 ```scala
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
 import com.springer.samatra.routing.Routings.{Controller, Routes}
@@ -593,6 +596,9 @@ class ExampleUnitTest extends FunSpec with ScalaFutures {
 ```
 ## Functionally testing an application
 Samatra-testing provides utilities to test any servlet and filter in memory. You can also bake in stubs for your apps dependencies, and it's super quick.
+```sbt
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-asynchttp" % "v1.4.1" % "test"
+```
 
 ```scala
 import java.nio.ByteBuffer
