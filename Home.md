@@ -18,6 +18,8 @@
 * [Functionally testing an application](#functionally-testing-an-application)
 * [In memory wiremock](#in-memory-wiremock)
 * [In memory htmlunitdriver](#in-memory-htmlunitdriver)
+* [Jetty Specific Stuff](#jetty-specific-stuff)
+  * [Static resources](#static-resources)
 
 ## Start a new project
 ```bash
@@ -774,6 +776,27 @@ class HtmlUnitTest extends FunSpec with InMemoryBackend {
 
 ## Jetty specific stuff
 ### static resources
+```scala
+import com.springer.samatra.extras.WebServer
+import org.eclipse.jetty.server._
+import org.eclipse.jetty.server.handler.{ContextHandler, RequestLogHandler, ResourceHandler}
+
+object MyController {
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new ContextHandler("/files/") {
+      setHandler(new ResourceHandler() {
+        setResourceBase(".")
+        setEtags(true)
+        setCacheControl("public, max-age=3600, must-revalidate")
+      })
+    })
+    .addHandler(new RequestLogHandler {
+      setRequestLog(new Slf4jRequestLog)
+    })
+    .start()
+}
+```
 ### error page
 ### gzip
 ### https
