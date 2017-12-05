@@ -679,8 +679,8 @@ libraryDependencies += "org.eclipse.jetty.http2" % "http2-server" % "9.4.7.v2017
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
-import org.eclipse.jetty.http2.server.HTTP2ServerConnectionFactory
-import org.eclipse.jetty.server._
+import org.eclipse.jetty.http2.server.HTTP2CServerConnectionFactory
+import org.eclipse.jetty.server.{HttpConfiguration, _}
 import org.eclipse.jetty.servlets.PushCacheFilter
 
 object MyController extends Controller {
@@ -689,18 +689,21 @@ object MyController extends Controller {
     "HTTP2!"
   }
 
-  def configureConnector(sc: ServerConnector): Unit = sc.addConnectionFactory(new HTTP2ServerConnectionFactory(new HttpConfiguration()))
+  def configureConnector(sc: ServerConnector): Unit = {
+    sc.addConnectionFactory(new HTTP2CServerConnectionFactory(new HttpConfiguration))
+  }
 
   def main(args: Array[String]): Unit = new WebServer(8080, configureConnector)
     .addHandler(new WebappContextHandler with RoutePrinting {}
       .addFilter(new PushCacheFilter(), "/*")
       .addRoutes("/*", MyController)
       .printRoutesTo(System.out)
-    ).start()
+    )
+    .start()
 }
 ```
 ```bash
-curl -v --http2 http://localhost:8080/http2
+curl --http2 -v localhost:8080/http2 
 *   Trying 127.0.0.1...
 * Connected to localhost (127.0.0.1) port 8080 (#0)
 > GET /http2 HTTP/1.1
@@ -711,12 +714,17 @@ curl -v --http2 http://localhost:8080/http2
 > Upgrade: h2c
 > HTTP2-Settings: AAMAAABkAAQAAP__
 > 
-< HTTP/1.1 200 OK
-< Date: Mon, 04 Dec 2017 10:21:29 GMT
-< Content-Type: text/plain
-< Content-Length: 6
-< Server: Jetty(9.4.7.v20170914)
+< HTTP/1.1 101 Switching Protocols
+* Received 101
+* Using HTTP2, server supports multi-use
+* Connection state changed (HTTP/2 confirmed)
+* TCP_NODELAY set
+* Copying HTTP/2 data in stream buffer to connection buffer after upgrade: len=0
+< HTTP/2.0 200
+< server:Jetty(9.4.7.v20170914)
+< date:Tue, 05 Dec 2017 09:59:37 GMT
+< content-type:text/plain
 < 
 * Connection #0 to host localhost left intact
-HTTP2!%                               
+HTTP2!%
 ```
