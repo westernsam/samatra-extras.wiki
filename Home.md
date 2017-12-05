@@ -16,6 +16,7 @@
 * [Logging](#logging)
 * [Unit testing a controller](#unit-testing-a-controller)
 * [Functionally testing an application](#functionally-testing-an-application)
+* [In memory wiremock](#in-memory-wiremock)
 
 ## Start a new project
 ```bash
@@ -659,8 +660,66 @@ class ExampleFunctionalTest extends FunSpec with InMemoryBackend {
 }
 ``` 
 
-## In memory wiremock and webdriver
+## In memory wiremock
+Sometime it's convenient to [wiremock](http://wiremock.org/) your dependencies - but without the need to spin up a server.
+```scala
+import java.nio.ByteBuffer
 
+import com.github.tomakehurst.wiremock.client.WireMock
+import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, urlEqualTo}
+import com.springer.samatra.extras.ApplicationError
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk}
+import com.springer.samatra.extras.responses.JettySpecificResponses.fromByteBuffer
+import com.springer.samatra.routing.FutureResponses.fromFutureWithTimeout
+import com.springer.samatra.routing.Routings.{Controller, Routes}
+import com.springer.samatra.routing.StandardResponses.Halt
+import com.springer.samatra.testing.asynchttp.{InMemoryBackend, ServerConfig}
+import com.springer.samatra.testing.wiremock.WiremockHelper
+import org.asynchttpclient.AsyncHttpClient
+import org.scalatest.FunSpec
+import org.scalatest.Matchers._
+
+import scala.concurrent.ExecutionContext
+class WiremockTest extends FunSpec {
+
+  implicit val ec: ExecutionContext = ExecutionContext.global
+
+  class ProxyExampleController(httpClient: => AsyncHttpClient, baseUrl: String) extends Controller {
+    get("/proxy/(.*)".r) { req =>
+      fromFutureWithTimeout(2000, {
+        val request = httpClient.prepareGet(s"$baseUrl/${req.captured(0)}").execute(ensureOk).toFutureEither
+        for {
+          proxy <- request
+        } yield {
+          proxy.map(_.getResponseBodyAsByteBuffer)
+        } match {
+          case Right(bb: ByteBuffer) => fromByteBuffer(bb)
+          case Left(StatusCode(code)) => Halt(code)
+          case Left(err) => Halt(500, Some(ApplicationError(err)))
+        }
+      })
+    }
+  }
+
+  lazy val wm: WiremockHelper = new WiremockHelper(wmContextPath = "/wm/*", otherConfig = new ServerConfig {
+    mount("/*", Routes(new ProxyExampleController(wm.http, "/wm")))
+  }) with InMemoryBackend
+
+  it("should proxy") {
+    wm.wireMock.register(
+      WireMock.get(urlEqualTo("/wm/hello/yo"))
+        .willReturn(aResponse()
+          .withStatus(200)
+          .withBody("hello")
+        )
+    )
+
+    val result = wm.http.prepareGet("/proxy/hello/yo").execute().get
+    result.getStatusCode shouldBe 200
+    result.getResponseBody shouldBe "hello"
+  }
+}
+```
 ## Jetty specific stuff
 ### static resources
 ### error page
