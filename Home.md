@@ -20,6 +20,7 @@
 * [In memory htmlunitdriver](#in-memory-htmlunitdriver)
 * [Jetty Specific Stuff](#jetty-specific-stuff)
   * [Static resources](#static-resources)
+  * [Error pages](#error-pages)
 
 ## Start a new project
 ```bash
@@ -797,7 +798,62 @@ object MyController {
     .start()
 }
 ```
-### error page
+### error pages
+There are 4 different ways an error can be signalled to Jetty; the only way I know to provide a catch page for all of these is to register an ErrorPage like this:
+```scala
+
+import java.io.Writer
+import javax.servlet.http.HttpServletRequest
+
+import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.FutureResponses.Implicits._
+import com.springer.samatra.routing.Request
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Halt
+import org.eclipse.jetty.server.handler.ErrorHandler
+
+import scala.concurrent.Future
+
+object MyController extends Controller with Logger {
+  self =>
+
+  class LogErrors extends ErrorHandler {
+    override def writeErrorPage(request: HttpServletRequest, writer: Writer, code: Int, message: String, showStacks: Boolean): Unit = {
+      val uri = Request(request).toUri
+
+      if (code >= 500)
+        self.log.error(s"Application error: version uri [$uri]", Option(request.getAttribute("javax.servlet.error.exception")).map(_.asInstanceOf[Exception]))
+
+      //write custom error page to writer if required
+      super.writeErrorPage(request, writer, code, message, showStacks)
+    }
+  }
+
+  get("/exception") { _ =>
+    throw new RuntimeException
+  }
+
+  get("/future-failure") { _ =>
+    Future.failed(new RuntimeException)
+  }
+
+  get("/halt") { _ =>
+    Halt(500, Some(new RuntimeException))
+  }
+
+  get("/future-halt") { _ =>
+    Future.successful(Halt(500, Some(new RuntimeException)))
+  }
+  
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(self)
+    )
+    .addErrorHandler(new LogErrors)
+    .start()
+}
+```
 ### gzip
 ### https
 ### user realm
