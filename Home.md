@@ -21,6 +21,11 @@
 * [Jetty Specific Stuff](#jetty-specific-stuff)
   * [Static resources](#static-resources)
   * [Error pages](#error-pages)
+  * [Gzip](#gzip)
+  * [Https](#https)
+  * [User realm](#user-realm)
+  * [Websockets](#websockets)
+  * [Http2](#http2)
 
 ## Start a new project
 ```bash
@@ -776,7 +781,7 @@ class HtmlUnitTest extends FunSpec with InMemoryBackend {
 ```
 
 ## Jetty specific stuff
-### static resources
+### Static resources
 ```scala
 import com.springer.samatra.extras.WebServer
 import org.eclipse.jetty.server._
@@ -798,7 +803,7 @@ object MyController {
     .start()
 }
 ```
-### error pages
+### Error pages
 There are 4 different ways an error can be signalled to Jetty; the only way I know to provide a catch page for all of these is to register an ErrorPage like this:
 ```scala
 
@@ -854,11 +859,11 @@ object MyController extends Controller with Logger {
     .start()
 }
 ```
-### gzip
-### https
-### user realm
-### websockets
-### http2
+### Gzip
+### Https
+### User realm
+### Websockets
+### Http2
 If you are letting someone else terminate your TLS connection (e.g. CDN, haproxy) then configuring http2 is pretty simple. If you're doing that yourself via jetty, then there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
 
 ```sbt
