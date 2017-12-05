@@ -662,6 +662,10 @@ class ExampleFunctionalTest extends FunSpec with InMemoryBackend {
 
 ## In memory wiremock
 Sometime it's convenient to [wiremock](http://wiremock.org/) your dependencies - but without the need to spin up a server.
+```sbt
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-wiremock" % "v1.4.1" % "test"
+```
+
 ```scala
 import java.nio.ByteBuffer
 
@@ -728,7 +732,7 @@ class WiremockTest extends FunSpec {
 ### user realm
 ### websockets
 ### http2
-Configuring http2 is pretty simple, if you are letting someone else terminate your TLS connection (e.g. CDN, haproxy). If you're doing that yourself via jetty them there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
+If you are letting someone else terminate your TLS connection (e.g. CDN, haproxy) then configuring http2 is pretty simple. If you're doing that yourself via jetty, then there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
 
 ```sbt
 libraryDependencies += "org.eclipse.jetty.http2" % "http2-server" % "9.4.7.v20170914"
