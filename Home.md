@@ -538,7 +538,7 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
 ```
 
 ## Unit testing a controller
-Use mocks, do what you like. But do consider giving up if your controller unit tests are providing more aggravation than value. [Functional tests can be fast too.](#functional-testing-an-application)
+Use mocks, do what you like. But do consider giving up if your controller unit tests are providing more aggravation than value. [Functional tests can be fast too.](#functionally-testing-an-application)
 ```scala
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
 import com.springer.samatra.routing.Routings.{Controller, Routes}
