@@ -17,6 +17,7 @@
 * [Unit testing a controller](#unit-testing-a-controller)
 * [Functionally testing an application](#functionally-testing-an-application)
 * [In memory wiremock](#in-memory-wiremock)
+* [In memory htmlunitdriver](#in-memory-htmlunitdriver)
 
 ## Start a new project
 ```bash
@@ -724,6 +725,47 @@ class WiremockTest extends FunSpec {
   }
 }
 ```
+## In memory htmlunitdriver
+There's also support for running web driver tests using htmlunit's driver:
+```sbt
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-htmlunitdriver" % "v1.4.1" % "test"
+```
+
+```scala
+
+import com.springer.samatra.routing.Routings.{Controller, Routes}
+import com.springer.samatra.testing.asynchttp.{InMemoryBackend, ServerConfig}
+import com.springer.samatra.testing.webdriver.HtmlUnitHelper.SamatraHtmlDriverWrapper
+import org.asynchttpclient.AsyncHttpClient
+import org.openqa.selenium.WebDriver
+import org.scalatest.FunSpec
+import org.scalatest.Matchers._
+
+import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+
+class HtmlUnitTest extends FunSpec with InMemoryBackend {
+
+  it("should be able to get a page") {
+    val http: AsyncHttpClient = client(new ServerConfig {
+      mount("/home/*", Routes(new Controller {
+        get("/Hello") { req =>
+          s"""<html>
+             |<head>
+             |  <title>${req.queryStringParamValue("title")}</title>
+             |</head>
+             |</html>""".stripMargin
+        }
+      }))
+    })
+
+    val driver: WebDriver = http.driver
+
+    driver.get("/home/Hello?title=Hi%20Sam")
+    driver.getTitle shouldBe "Hi Sam"
+  }
+}
+```
+
 ## Jetty specific stuff
 ### static resources
 ### error page
