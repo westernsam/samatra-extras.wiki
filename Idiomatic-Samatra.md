@@ -1,4 +1,4 @@
-### Idiomatic Samatra
+# Idiomatic Samatra
 
 ## Use of Eithers to propagate errors
 
