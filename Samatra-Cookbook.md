@@ -374,7 +374,7 @@ object MyController extends Controller {
   get("/json4s") { _ =>
     Future {
       WithHeaders("X-Served-By" -> "me") {
-        Json4SResponse(JObject("a" -> JString("b")))
+        JObject("a" -> JString("b"))
       }
     }
   }
