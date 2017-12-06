@@ -23,7 +23,7 @@
   * [Error pages](#error-pages)
   * [Gzip](#gzip)
   * [Https](#https)
-  * [User realm](#user-realm)
+  * [Basic Auth](#basic-auth)
   * [Websockets](#websockets)
   * [Http2](#http2)
 
@@ -892,7 +892,53 @@ object MyController extends Controller with Logger {
 }
 ```
 ### Https
-### User realm
+### Basic Auth
+```
+import java.nio.file.Paths
+
+import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromFile
+import org.eclipse.jetty.security._
+import org.eclipse.jetty.security.authentication.BasicAuthenticator
+import org.eclipse.jetty.util.security.{Constraint, Credential}
+
+object MyController extends Controller with Logger {
+  self =>
+
+  get("/secret") { _ =>
+    Paths.get("src/main/resources/logback.xml")
+  }
+
+  private def basicAuth(username: String, password: String, realm: String): ConstraintSecurityHandler = new ConstraintSecurityHandler {
+    setAuthenticator(new BasicAuthenticator())
+    setRealmName(realm)
+    addConstraintMapping(new ConstraintMapping {
+      setConstraint(new Constraint {
+        setName(Constraint.__BASIC_AUTH)
+        setRoles(Array[String]("user"))
+        setAuthenticate(true)
+      })
+      setPathSpec("/*")
+    })
+    setLoginService(new HashLoginService() {
+      setUserStore(new UserStore() {
+        addUser(username, Credential.getCredential(password), Array("user"))
+      })
+    })
+  }
+  
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(
+      new WebappContextHandler with RoutePrinting {
+        setSecurityHandler(basicAuth("Sam", "pa55w0rd", "myrealm"))
+        addRoutes("/*", MyController)
+        printRoutesTo(self)
+      }
+    )
+    .start()
+}
+```
 ### Websockets
 ### Http2
 If you are letting someone else terminate your TLS connection (e.g. CDN, haproxy) then configuring http2 is pretty simple. If you're doing that yourself via jetty, then there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
