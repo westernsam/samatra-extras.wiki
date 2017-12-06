@@ -1,4 +1,4 @@
-# Idiomatic Samatra
+Samatra does not wish to be dogmatic. If you find value in using any code then use it as you wish with our blessing. These following are patterns we've found useful. 
 
 ## Use of Eithers to propagate errors
 
