@@ -781,6 +781,7 @@ class HtmlUnitTest extends FunSpec with InMemoryBackend {
 ```
 
 ## Jetty specific stuff
+Not really Samatra - more a reminder to myself of the how to wrangle jetty to do as I command.
 ### Static resources
 ```scala
 import com.springer.samatra.extras.WebServer
