@@ -921,8 +921,7 @@ object MyController extends Controller with Logger {
       }, "http/1.1"),
       new HttpConnectionFactory(new HttpConfiguration() {
         addCustomizer(new SecureRequestCustomizer())
-      })) {
-    }
+      }))
 
     sslConnector.setPort(8043)
     
