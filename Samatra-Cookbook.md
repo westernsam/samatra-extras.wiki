@@ -861,6 +861,36 @@ object MyController extends Controller with Logger {
 }
 ```
 ### Gzip
+You can use MetricsHandlers#gzipAndWebMetrics and MetricsHandlers#gzipWebAndRouteMetrics to wrap your WebappContextHandler with gzipping and metrics. Here's what it does:
+
+```scala
+import java.nio.file.Paths
+
+import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromFile
+import org.eclipse.jetty.server.handler.gzip.GzipHandler
+
+object MyController extends Controller with Logger {
+  self =>
+
+  get("/gzipped") { _ =>
+    Paths.get("src/main/resources/logback.xml")
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new GzipHandler() {
+      //defaults to *MS6.0* - and therefore adds Vary: user-agent header unless you clear this - which is probably not what you want
+      setExcludedAgentPatterns()
+
+      setHandler(new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", MyController)
+        .printRoutesTo(self)
+      )
+    })
+    .start()
+}
+```
 ### Https
 ### User realm
 ### Websockets
