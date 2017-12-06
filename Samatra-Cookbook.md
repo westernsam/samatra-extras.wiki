@@ -892,6 +892,52 @@ object MyController extends Controller with Logger {
 }
 ```
 ### Https
+The example below uses a self-signed certificate generated like this:
+```bash
+keytool -genkey -alias sitename -keyalg RSA -keystore keystore.jks -keysize 2048
+```
+```scala
+import java.nio.file.Paths
+
+import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromFile
+import org.eclipse.jetty.server._
+import org.eclipse.jetty.util.ssl.SslContextFactory
+
+object MyController extends Controller with Logger {
+  self =>
+
+  get("/self-signed") { _ =>
+    Paths.get("src/main/resources/logback.xml")
+  }
+
+  def addSslConnector(server: Server): Unit = {
+    val sslConnector = new ServerConnector(server,
+      new SslConnectionFactory(new SslContextFactory() {
+        setKeyStorePath(MyController.getClass.getResource("/keystore.jks").toExternalForm)
+        setKeyStorePassword("abcdefg")
+        setKeyManagerPassword("abcdefg")
+      }, "http/1.1"),
+      new HttpConnectionFactory(new HttpConfiguration() {
+        addCustomizer(new SecureRequestCustomizer())
+      })) {
+    }
+
+    sslConnector.setPort(8043)
+    
+    server.setConnectors(Array(sslConnector))
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080, configureServer = addSslConnector)
+    .addHandler(
+      new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", MyController)
+        .printRoutesTo(self)
+    )
+    .start()
+}
+```
 ### Basic Auth
 ```scala
 import java.nio.file.Paths
