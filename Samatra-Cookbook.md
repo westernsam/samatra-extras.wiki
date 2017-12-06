@@ -893,7 +893,7 @@ object MyController extends Controller with Logger {
 ```
 ### Https
 ### Basic Auth
-```
+```scala
 import java.nio.file.Paths
 
 import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
