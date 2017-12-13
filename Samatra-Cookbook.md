@@ -14,6 +14,7 @@
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
 * [Metrics](#metrics)
 * [Logging](#logging)
+* [Websockets](#websockets)
 * [Unit testing a controller](#unit-testing-a-controller)
 * [Functionally testing an application](#functionally-testing-an-application)
 * [In memory wiremock](#in-memory-wiremock)
@@ -24,7 +25,6 @@
   * [Gzip](#gzip)
   * [Https](#https)
   * [Basic Auth](#basic-auth)
-  * [Websockets](#websockets)
   * [Http2](#http2)
 
 ## Start a new project
@@ -545,6 +545,77 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
       }).start()
 }
 ```
+## Websockets
+Experimental - this is about the only functionality on this page I have not deployed to production, so use at your own risk (not that using any other bits in samatra are at anyone else's risk...). The route printing kinda works but without line numbers and there's no indication these routes are ws. I've not tried to get wss to work. There's no support for in memory testing. The solution is jetty specific. The example uses rxscala to proide an event stream. Caveat emptor...
+```sbt
+libraryDependencies += "io.reactivex" %% "rxscala" % "0.26.5",
+```
+```scala
+import java.util.Date
+import java.util.concurrent.TimeUnit
+
+import com.springer.samatra.extras.websocket.WS.{WSController, WsRoutesHandler}
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Html
+import rx.lang.scala.{Observable, _}
+
+import scala.concurrent.duration.Duration
+import scala.concurrent.{ExecutionContext, Future}
+
+class WSExamples(implicit ex: ExecutionContext) extends WSController {
+  private val dates: Observable[Date] = Observable.interval(Duration(1, TimeUnit.SECONDS)).map(_ => new Date())
+
+  mount("/echo") { ws =>
+    new WS {
+      override def onMsg(msg: String): Unit = {
+        ws.send(Future {
+          s"$msg"
+        })
+      }
+    }
+  }
+
+  mount("/time") { ws =>
+    new WriteOnly {
+      val subscription: Subscription = dates.subscribe(d => ws.send(d.toString))
+      override def onEnd(code: Int): Unit = subscription.unsubscribe()
+    }
+  }
+}
+
+object MyController {
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting with WsRoutesHandler {}
+      .addWsRoutes("/ws/*", Some(10000L), new WSExamples())
+      .addRoutes("/*", new Controller {
+        get("/hi") { _ =>
+          Html(
+            """
+            |<html>
+            |  <head>
+            |  <script language="javascript">
+            |    document.addEventListener("DOMContentLoaded", function(){
+            |    var ws = new WebSocket("ws://localhost:8080/ws/time");
+            |    ws.onmessage = function (event) {
+            |         document.getElementById("time").innerHTML = event.data;
+            |    }
+            |  });
+            |  </script>
+            |  <head>
+            |  <body>
+            |    <h1>The time is <span id="time"></span></h1>
+            |  </body>
+            |<html>""".stripMargin)
+        }
+      })
+      .printRoutesTo(System.out)
+    ).start()
+}
+```
 
 ## Unit testing a controller
 Use mocks, do what you like. But do consider giving up if your controller unit tests are providing more aggravation than value. [Functional tests can be fast too.](#functionally-testing-an-application)
@@ -984,7 +1055,6 @@ object MyController extends Controller with Logger {
     .start()
 }
 ```
-### Websockets
 ### Http2
 If you are letting someone else terminate your TLS connection (e.g. CDN, haproxy) then configuring http2 is pretty simple. If you're doing that yourself via jetty, then there are [hoops through which you must jump](http://www.eclipse.org/jetty/documentation/current/alpn-chapter.html). Browsers won't initiate http2 over an insecure connection, but you can test with curl. I've also not dug into how you would use PUSH, although you can easily add the [PushFilter](http://www.eclipse.org/jetty/documentation/current/http2-configuring-push.html)
 
