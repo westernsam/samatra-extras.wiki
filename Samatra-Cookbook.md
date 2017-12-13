@@ -605,11 +605,11 @@ object MyController {
             |    }
             |  });
             |  </script>
-            |  <head>
+            |  </head>
             |  <body>
             |    <h1>The time is <span id="time"></span></h1>
             |  </body>
-            |<html>""".stripMargin)
+            |</html>""".stripMargin)
         }
       })
       .printRoutesTo(System.out)
