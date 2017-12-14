@@ -546,7 +546,9 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
 }
 ```
 ## Websockets
-Experimental - this is about the only functionality on this page I have not deployed to production, so use at your own risk (not that using any other bits in samatra are at anyone else's risk...). The route printing kinda works but without line numbers and there's no indication these routes are ws. I've not tried to get wss to work. There's no support for in memory testing. The solution is jetty specific. The example uses rxscala to proide an event stream. Caveat emptor...
+Experimental - this is about the only functionality on this page I have not deployed to production, so use at your own risk (not that using any other bits in samatra are at anyone else's risk...). I've not tried to get wss to work. There's no support for in memory testing. The solution is jetty specific. Caveat emptor...
+
+The example uses rxscala to provide an event stream. 
 ```sbt
 libraryDependencies += "io.reactivex" %% "rxscala" % "0.26.5"
 ```
