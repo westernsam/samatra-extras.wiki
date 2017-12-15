@@ -3,6 +3,80 @@ Samatra does not wish to be dogmatic. If you find value in using any code then u
 ### Use Either to propagate errors
 We've followed the pattern described [here](https://typelevel.org/cats/datatypes/either.html#solution-2-adts-all-the-way-down) for error propagation. Either's are nice, but I like stack traces too, so the PrintStackTrace trait exists so that your Error types can wrap exceptions from the edges of your system and print stack traces in logs. Don't forget to include an [error page handler to log errors](Samatra-Cookbook#error-pages). Enough talk, let's see the code:
 ```scala
+import com.springer.samatra.extras._
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk, ensureOkBodyAsString}
+import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Halt
+import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
+import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig, Response}
+
+import scala.concurrent.{ExecutionContext, Future}
+
+sealed trait IpAddressError
+case object IpAddressNotFound extends IpAddressError
+case class IpAddressFatalError(exception: Throwable) extends PrintStackTrace with IpAddressError
+class IpAddressRepo(http: AsyncHttpClient)(implicit ex: ExecutionContext) {
+  def whatsMyIp: Future[Either[IpAddressError, String]] = {
+    def ipFromJson(json: String): String = json.substring(json.indexOf(""""origin": """") + 11, json.lastIndexOf('"'))
+
+    http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFutureEither.map(_.map(ipFromJson)).map(
+      _.left.map {
+        case StatusCode(404) => IpAddressNotFound
+        case err => IpAddressFatalError(err)
+      }
+    )
+  }
+}
+
+sealed trait WhoIsError
+case class WhoIsFatal(exception: Throwable) extends PrintStackTrace with WhoIsError
+class WhoIs(http: AsyncHttpClient)(implicit ex: ExecutionContext) {
+
+  def whoIs(ip: String): Future[Either[WhoIsError, Response]] =
+    http.prepareGet(s"https://www.whois.com/whois/$ip").execute(ensureOk).toFutureEither.map(
+      _.left.map(err => WhoIsFatal(err)))
+}
+
+object MyController extends Controller {
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
+
+  val http: AsyncHttpClient = new DefaultAsyncHttpClient(new DefaultAsyncHttpClientConfig.Builder().build())
+
+  val ipLookup = new IpAddressRepo(http)
+  val whoIs = new WhoIs(http)
+
+  sealed trait ControllerError
+  case class IpErr(ip: IpAddressError) extends ControllerError
+  case class WhoIsErr(who: WhoIsError) extends ControllerError
+
+  get("/whoami") { _ =>
+    val resp = for {
+      ip <- ipLookup.whatsMyIp.map(_.left.map(IpErr))
+      r <- ip match {
+        case Left(err) => Future.successful(Left(err))
+        case Right(addr) => whoIs.whoIs(addr).map(_.left.map(WhoIsErr))
+      }
+    } yield r
+
+    resp map {
+      case Right(res) => fromInputStream(res.getResponseBodyAsStream)
+
+      case Left(IpErr(IpAddressNotFound)) => Halt(404)
+      case Left(IpErr(IpAddressFatalError(StatusCode(503)))) => Halt(503)
+      case Left(IpErr(IpAddressFatalError(exception))) => Halt(500, Some(exception))
+
+      case Left(WhoIsErr(WhoIsFatal(_))) => Halt(500)
+    }
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", MyController)
+      .printRoutesTo(System.out)
+    ).start()
+}
 ```
 
 ### Use FutureEither (EitherT) to propagate errors _in the future_
