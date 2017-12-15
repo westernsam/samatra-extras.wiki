@@ -75,7 +75,17 @@ object MyController extends Controller {
     .addHandler(new WebappContextHandler with RoutePrinting {}
       .addRoutes("/*", MyController)
       .printRoutesTo(System.out)
-    ).start()
+    )
+    .addErrorHandler(new ErrorHandler with Logger {
+      override def writeErrorPage(request: HttpServletRequest, writer: Writer, code: Int, message: String, showStacks: Boolean): Unit = {
+        val uri = Request(request).toUri
+
+        if (code >= 500)
+          log.error(s"Application error: version uri [$uri]", Option(request.getAttribute("javax.servlet.error.exception")).map(_.asInstanceOf[Exception]))
+
+        super.writeErrorPage(request, writer, code, message, showStacks)
+      }
+    }).start()
 }
 ```
 
