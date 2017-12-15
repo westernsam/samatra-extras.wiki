@@ -89,7 +89,7 @@ object MyController extends Controller {
 }
 ```
 ### Use FutureEither (EitherT) to propagate errors where any left should shortcut
-You may have noticed a feeling of unease with the code above. The match in the middle of the for expression (and the use of Future.success in the left case) is a bit troubling. The case here does nothing and we should be able to remove it. EitherT or a hand rolled FutureEither can come to the rescue here. Note that this works in this case because we always want to short-cut the future when we receive a left. The example below uses cats:
+You may have noticed a feeling of unease with the code above. The match in the middle of the for expression (and the use of Future.success in the left case) is a bit troubling. The case here does nothing and we should be able to remove it. EitherT or a hand rolled FutureEither can come to the rescue. Note that this works in this case because we always want to short-cut the future when we receive a left. The example below uses EitherT from cats:
 
 ### Avoid cake
 
