@@ -184,6 +184,30 @@ object MyController extends Controller {
 }
 ```
 
+### Favour map/flatMap over for expressions to express Future dependencies
+The semantics of scala Futures are a bit funny. They are started when they are created, so inlining futures as below changes the semantics from 'run in parallel' to 'run in sequence':
+
+```scala
+    val f1 : Future[Int] = Future{Thread.sleep(1); 1}
+    val f2 : Future[Int] = Future{Thread.sleep(1); 2}
+    val f3 : Future[Int] = Future{Thread.sleep(1); 3}
+    for {
+      _1 <- f1
+      _2 <- f2
+      _3 <- f3
+    } yield _1 + _2 + _3 //executes in 1 second
+
+    for {
+      _1 <- Future{Thread.sleep(1); 1}
+      _2 <- Future{Thread.sleep(1); 2}
+      _3 <- Future{Thread.sleep(1); 3}
+    } yield _1 + _2 + _3 //executes in 3 second
+```
+Even though for expression provide greater readability consider expressing dependencies between futures using flatMap. Use a for expression as the last expression of you controller to sequence all the individual futures into something you can turn into a HttpResp. Here's a motivating example:
+
+```scala
+```
+
 ### Avoid cake
 
 ### View model builder pattern
