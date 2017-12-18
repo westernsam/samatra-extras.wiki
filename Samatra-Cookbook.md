@@ -285,13 +285,13 @@ object MyController extends Controller {
 There's no specific abstraction provided for streaming. You can easily get the output stream from the underlying HttpServletResponse though. There is some help for streaming from async http client, as getResponseBodyAsStream consumes the whole response before turning it into a stream. 
 
 ```scala
-import java.io.{InputStream, OutputStream}
 import java.util.Random
 
 import com.springer.samatra.extras.asynchttp.ByteStream
 import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Halt
+import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
 import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig}
 
 import scala.concurrent.ExecutionContext
@@ -300,19 +300,7 @@ object MyController extends Controller {
 
   implicit val ex: ExecutionContext = ExecutionContext.global
 
-  def copy(input: InputStream, output: OutputStream): Unit = {
-    val buffer = new Array[Byte](4 * 1024)
-    var n = 0
-    while ( {
-      n = input.read(buffer)
-      n > -1
-    }) {
-      output.write(buffer, 0, n)
-    }
-  }
-
   val http: AsyncHttpClient = new DefaultAsyncHttpClient(new DefaultAsyncHttpClientConfig.Builder()
-    .setFollowRedirect(true)
     .build()
   )
 
@@ -325,11 +313,10 @@ object MyController extends Controller {
   }
 
   get("/infinite-proxy") { _ =>
-    (_, resp) =>
-      ByteStream(http, http.prepareGet("http://localhost:8080/infinite-stream").build()) match {
-        case Left(t) => Halt(500, Some(t))
-        case Right(in) => copy(in, resp.getOutputStream)
-      }
+    ByteStream(http, http.prepareGet("http://localhost:8080/infinite-stream").build()) match {
+      case Left(t) => Halt(500, Some(t))
+      case Right(in) => fromInputStream(in)
+    }
   }
 
   def main(args: Array[String]): Unit = new WebServer(8080)
