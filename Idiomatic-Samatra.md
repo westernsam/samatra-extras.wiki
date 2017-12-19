@@ -221,5 +221,8 @@ So prefer:
 
   private def number(i: => Int) = Future(i) //some slow but parallelizable business process
 ```
+This is still a bit urg.. We're experimenting with [Async](https://github.com/propensive/impromptu/) which seems promising... 
+```scala
+```
 
 ### View model builder pattern
