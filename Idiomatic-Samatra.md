@@ -184,32 +184,41 @@ object MyController extends Controller {
 }
 ```
 
-### Favour map/flatMap over for expressions to express Future dependencies
-The semantics of scala Futures are a bit funny. They are started when they are created, so inlining futures as below changes the semantics from 'run in parallel' to 'run in sequence':
-
+### Use for expressions / flatMap for future sequencing
+It can be tempting to roll your whole controller into a single for expression but avoid that temptation. Use flatMap/map _only_ when you have a dependency on the result of another future and you will maximise parallelism in your code. Here's a example to show what i mean:
 ```scala
-    val f1 : Future[Int] = Future{Thread.sleep(1); 1}
-    val f2 : Future[Int] = Future{Thread.sleep(1); 2}
-    val f3 : Future[Int] = Future{Thread.sleep(1); 3}
+  get("/multiply/:i/:j") { req =>
     for {
-      _1 <- f1
-      _2 <- f2
-      _3 <- f3
-    } yield _1 + _2 + _3 //executes in 1 second
+      i <- number(req.captured("i").toInt)
+      j <- number(req.captured("j").toInt) //wait for i
+      dd <- number(i * 2) //wait for j
+      multipled <- number(i * j) //wait for i, j, dd
+    } yield s"The value of ($i * 2) = $dd. The value of $j * $i = $multipled"
+  }
+
+  private def number(i: => Int) = Future(i) //some slow but parallelizable business process
+```
+So prefer:
+```scala 
+  get("/multiply/:i/:j") { req =>
+    val _i = number(req.captured("i").toInt)
+    val _j = number(req.captured("j").toInt)
+    val doubled = _i.map(_ * 2)
+
+    val muliply = for {
+      i <- _i
+      j <- _j
+    } yield i * j
 
     for {
-      _1 <- Future{Thread.sleep(1); 1}
-      _2 <- Future{Thread.sleep(1); 2}
-      _3 <- Future{Thread.sleep(1); 3}
-    } yield _1 + _2 + _3 //executes in 3 second
-```
-Even though for expression provide greater readability consider expressing dependencies between futures using flatMap. Use a for expression as the last expression of you controller to sequence all the individual futures into something you can turn into a HttpResp. Here's a motivating example:
+      i <- _i
+      j <- _j
+      dd <- doubled
+      multipled <- muliply
+    } yield s"The value of ($i * 2) = $dd. The value of $j * $i = $multipled"
+  }
 
-```scala
+  private def number(i: => Int) = Future(i) //some slow but parallelizable business process
 ```
-
-### Avoid cake
 
 ### View model builder pattern
-
-### Testing
