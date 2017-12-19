@@ -221,8 +221,31 @@ So prefer:
 
   private def number(i: => Int) = Future(i) //some slow but parallelizable business process
 ```
-This is still a bit urg.. We're experimenting with [Async](https://github.com/propensive/impromptu/) which seems promising... 
+This is still a bit urg.. We're experimenting with [Async](https://github.com/propensive/impromptu/) which seems promising... but you now we're back to matching on our eithers... You pay your money you make your choice...
 ```scala
+  get("/whoami") { _ =>
+    import impromptu.Async
+    import Async._
+
+    val myIp = Async(ipLookup.whatsMyIp.map(_.left.map(IpErr)))
+
+    val whoIsAsync = Async.after(myIp) { implicit ev =>
+      myIp() match {
+        case Left(err) => Future.successful(Left(err))
+        case Right(ip) => whoIs.whoIs(ip).map(_.left.map(WhoIsErr))
+      }
+    }
+
+    whoIsAsync.future.map {
+      case Right(res) => fromInputStream(res.getResponseBodyAsStream)
+
+      case Left(IpErr(IpAddressNotFound)) => Halt(404)
+      case Left(IpErr(IpAddressFatalError(StatusCode(503)))) => Halt(503)
+      case Left(IpErr(IpAddressFatalError(exception))) => Halt(500, Some(exception))
+
+      case Left(WhoIsErr(WhoIsFatal(_))) => Halt(500)
+    }
+  }
 ```
 
 ### View model builder pattern
