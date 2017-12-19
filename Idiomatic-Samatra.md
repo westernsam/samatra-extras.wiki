@@ -184,7 +184,7 @@ object MyController extends Controller {
 }
 ```
 
-### Use for expressions / flatMap for future sequencing
+### Use for expressions / flatMap to define dependencies between Futures
 It can be tempting to roll your whole controller into a single for expression but avoid that temptation. Use flatMap/map _only_ when you have a dependency on the result of another future and you will maximise parallelism in your code. Here's a example to show what i mean:
 ```scala
   get("/multiply/:i/:j") { req =>
