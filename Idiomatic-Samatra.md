@@ -210,6 +210,7 @@ So prefer:
       j <- _j
     } yield i * j
 
+    //wait for all our ducks to get into row
     for {
       i <- _i
       j <- _j
