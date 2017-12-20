@@ -221,7 +221,7 @@ So prefer:
 
   private def number(i: => Int) = Future(i) //some slow but parallelizable business process
 ```
-This is still a bit urg.. We're experimenting with [Async](https://github.com/propensive/impromptu/) which seems promising... but you now we're back to matching on our eithers... You pay your money you make your choice...
+This is still a bit urg.. We're experimenting with [impromptu Async](https://github.com/propensive/impromptu/) which seems promising... but you now we're back to matching on our eithers... ¯\_(ツ)_/¯ You pay your money you make your choice...
 ```scala
   get("/whoami") { _ =>
     import impromptu.Async
