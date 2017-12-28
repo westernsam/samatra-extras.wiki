@@ -14,9 +14,25 @@ but there were things that rankled:
 
 * Exceptional control flow (halt(500) throws?)
 * magic fields to set content-type="" in the middle of controllers
-* AsyncResult's a bit clunky - why can't i just return a Future?
+* AsyncResult's a bit clunky - why can't I just return a Future?
 * Not obvious how to return custom types from a Route 
 * although ScalatraTest is useful, the tests are a bit slow and they also mean we have multiple jetty versions in the (test) classpath
 
-So we built our own thing where the routes looked a bit like Scalatra, but didn't have the bits we didn't like. We then built a testing library that doesn't require a jetty server to be spun up (you can actually test Scalatra servlets with this), and Samatra-extra with all the useful bit and bobs we found we'd used. Samatra was born.
+So we built our own thing where the routes looked a bit like Scalatra, but didn't have the bits we didn't like. 
+
+## Why samatra, samatra-extras, samatra.g8 and samatra-testing
+
+Samatra is minimal and only depends on servlet-api and websocket-api. It's just routing with some support for caching and async.
+
+Samatra-extra is a hotpotch of code we've used and find useful win projects. It has loads of dependencies but helps with: 
+* setting up a jetty server
+* route printing on start up (click to go to route in intellij)
+* logging
+* metrics
+* async http
+* templating (msutache)
+
+Samatra-testing is a testing library for unit testing of controllers and functional testing of applications.  It doesn't require a server to be spun up. You can actually test any servlet with this.
+
+samatra.g8 is a giter8 template for a new samatra project. 
 
