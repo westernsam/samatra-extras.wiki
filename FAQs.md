@@ -30,7 +30,7 @@ Samatra-extra is a hotpotch of code we've used and find useful win projects. It 
 * logging
 * metrics
 * async http
-* templating (msutache)
+* templating (mustache)
 
 Samatra-testing is a testing library for unit testing of controllers and functional testing of applications.  It doesn't require a server to be spun up. You can actually test any servlet with this.
 
