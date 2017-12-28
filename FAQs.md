@@ -38,4 +38,4 @@ samatra.g8 is a giter8 template for a new samatra project.
 
 ## Why Future not Task (scalaz, monix, other)
 
-Futures far from perfect (no cancellation, [break referential transparency](https://www.reddit.com/r/scala/comments/3zofjl/why_is_future_totally_unusable/)), but I felt that they were not so broken that we should include another dependency in Samatra. Disagree? I'm happy to consider support for other types that represent latency. 
+Futures are far from perfect (no cancellation, [break referential transparency](https://www.reddit.com/r/scala/comments/3zofjl/why_is_future_totally_unusable/)), but I felt that they were not so broken that we should include another dependency in Samatra. Disagree? I'm happy to consider support for other types that represent latency. 
