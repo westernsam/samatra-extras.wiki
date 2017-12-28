@@ -533,7 +533,7 @@ object MyController extends Controller with EnvConfiguredLogging with Logger {
 }
 ```
 ## Websockets
-Experimental - this is about the only functionality on this page I have not deployed to production, so use at your own risk (not that using any other bits in samatra are at anyone else's risk...). I've not tried to get wss to work. There's no support for in memory testing. The solution is jetty specific. Caveat emptor...
+Experimental - this is about the only functionality on this page I have not deployed to production, so use at your own risk. I've not tried to get wss to work. There's no support for in memory testing yet. Caveat emptor...
 
 The example uses rxscala to provide an event stream. 
 ```sbt
@@ -543,10 +543,12 @@ libraryDependencies += "io.reactivex" %% "rxscala" % "0.26.5"
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-import com.springer.samatra.extras.websocket.WS.{WSController, WsRoutesHandler}
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.logging.EnvConfiguredLogging
+import com.springer.samatra.extras.websockets.WsRoutesHandler
+import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Html
+import com.springer.samatra.websockets.WsRoutings.{WS, WSController, WriteOnly}
 import rx.lang.scala.{Observable, _}
 
 import scala.concurrent.duration.Duration
@@ -565,6 +567,22 @@ class WSExamples(implicit ex: ExecutionContext) extends WSController {
     }
   }
 
+  mount("/hello/:name") { ws =>
+    new WriteOnly {
+      override def onConnect(): Unit = {
+        ws.send(
+          s"""
+             |hello ${ws.captured("name")}")
+             |hello cookie: " + ${ws.cookie("name")})
+             |hello header: " + ${ws.header("name")})
+             |hello path: " + ${ws.path})
+             |hello uri: " + ${ws.toUri})
+             |hello param: " + ${ws.queryStringParamValue("q")})
+             |""".stripMargin)
+      }
+    }
+  }
+
   mount("/time") { ws =>
     new WriteOnly {
       val subscription: Subscription = dates.subscribe(d => ws.send(d.toString))
@@ -573,35 +591,36 @@ class WSExamples(implicit ex: ExecutionContext) extends WSController {
   }
 }
 
-object MyController {
+object MyController extends EnvConfiguredLogging with Logger {
+  self =>
 
   implicit val ex: ExecutionContext = ExecutionContext.global
 
   def main(args: Array[String]): Unit = new WebServer(8080)
     .addHandler(new WebappContextHandler with RoutePrinting with WsRoutesHandler {}
-      .addWsRoutes("/ws/*", Some(10000L), new WSExamples())
+      .addWsRoutes("/ws/*", new WSExamples())
       .addRoutes("/*", new Controller {
         get("/hi") { _ =>
           Html(
             """
-            |<html>
-            |  <head>
-            |  <script language="javascript">
-            |    document.addEventListener("DOMContentLoaded", function(){
-            |    var ws = new WebSocket("ws://localhost:8080/ws/time");
-            |    ws.onmessage = function (event) {
-            |         document.getElementById("time").innerHTML = event.data;
-            |    }
-            |  });
-            |  </script>
-            |  </head>
-            |  <body>
-            |    <h1>The time is <span id="time"></span></h1>
-            |  </body>
-            |</html>""".stripMargin)
+              |<html>
+              |  <head>
+              |  <script language="javascript">
+              |    document.addEventListener("DOMContentLoaded", function(){
+              |    var ws = new WebSocket("ws://localhost:8080/ws/time");
+              |    ws.onmessage = function (event) {
+              |         document.getElementById("time").innerHTML = event.data;
+              |    }
+              |  });
+              |  </script>
+              |  </head>
+              |  <body>
+              |    <h1>The time is <span id="time"></span></h1>
+              |  </body>
+              |</html>""".stripMargin)
         }
       })
-      .printRoutesTo(System.out)
+      .printRoutesTo(self)
     ).start()
 }
 ```
