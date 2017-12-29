@@ -573,11 +573,11 @@ class WSExamples(implicit ex: ExecutionContext) extends WSController {
         ws.send(
           s"""
              |hello ${ws.captured("name")}")
-             |hello cookie: " + ${ws.cookie("name")})
-             |hello header: " + ${ws.header("name")})
-             |hello path: " + ${ws.path})
-             |hello uri: " + ${ws.toUri})
-             |hello param: " + ${ws.queryStringParamValue("q")})
+             |hello cookie: ${ws.cookie("name")})
+             |hello header: ${ws.header("name")})
+             |hello path: ${ws.path})
+             |hello uri: ${ws.toUri})
+             |hello param: ${ws.queryStringParamValue("q")})
              |""".stripMargin)
       }
     }
