@@ -249,7 +249,7 @@ object MyController extends Controller {
 }
 ```
 ## I18n with templates
-```
+```scala
 import java.io.{Reader, StringReader}
 
 import com.springer.samatra.extras.mustache.i18n.{I18N, InMemoryPropertiesLoader, Languages}
