@@ -9,6 +9,7 @@
 * [Working with Futures](#working-with-futures)
 * [Working with http requests](#working-with-http-requests)
 * [Working with templates (mustache)](#working-with-templates-mustache)
+* [I18n with templates](#i18n-with-templates)
 * [Headers, Caching and Cookies](#headers-caching-and-cookies)
 * [Streaming](#streaming)
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
@@ -247,6 +248,60 @@ object MyController extends Controller {
     ).start()
 }
 ```
+## I18n with templates
+```
+import java.io.{Reader, StringReader}
+
+import com.springer.samatra.extras.mustache.i18n.{I18N, InMemoryPropertiesLoader, Languages}
+import com.springer.samatra.extras.responses.{MustacheRenderer, TemplateResponse}
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.Controller
+
+object Templates extends Controller {
+
+  private val templateReader: String => Reader = _ =>
+    new StringReader(
+      """
+        |<html>
+        | <body>
+        |   <h1>{{#i18n}}hello-message{{/i18n}}</h1>
+        | </body>
+        |</html>
+      """.stripMargin)
+
+  val languages = new Languages(Map(
+    //classpath loading one exists too
+    "en-GB" -> new InMemoryPropertiesLoader(
+      Map(
+        "hello-message" -> "Hi there, {{#i18n}}nested-message{{/i18n}}",
+        "nested-message" -> "my english friend"
+      )),
+    "es" -> new InMemoryPropertiesLoader(
+      Map(
+        "hello-message" -> "Hola, {{#i18n}}nested-message{{/i18n}}",
+        "nested-message" -> "mi amigo espanol",
+      ))
+  )
+  )
+
+  implicit lazy val renderer: MustacheRenderer = new MustacheRenderer(Map.empty, templateReader, enableCache = false)
+
+  get("/templates/:lang") { req =>
+    val lang = req.capture("lang")
+
+    TemplateResponse("_", Map(
+      "i18n" -> new I18N(languages.translator(lang), renderer)
+    ))
+  }
+
+  def main(args: Array[String]): Unit = new WebServer(8080)
+    .addHandler(new WebappContextHandler with RoutePrinting {}
+      .addRoutes("/*", Templates)
+      .printRoutesTo(System.out)
+    ).start()
+}
+```
+
 ## Headers, caching, and cookies
 Headers and Cookies should be fairly easy to work out from an example. There are 4 CachingStrategies 
 * noStore = don't store anywhere
