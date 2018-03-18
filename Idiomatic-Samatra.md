@@ -248,4 +248,127 @@ This is still a bit urg.. We're experimenting with [impromptu Async](https://git
   }
 ```
 
-### View model builder pattern
+### Abstract asyncronous code using cats.Monad
+I've not tried this in prod and I'm not even sure it's a good idea... But here's an example of testing controllers that abstracts away services so you can test without worrying about Futures. 
+```sbt
+    libraryDependencies += "org.typelevel" %% "cats-core" % "1.1.0"
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.0.0" % "test"
+    libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.8.2" % "test"
+```
+Use future for real
+``scala
+package github.westernsam
+
+import cats.Monad
+import cats.syntax.functor._
+import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ensureOkBodyAsString
+import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.routing.Routings.{Controller, HttpResp}
+import com.springer.samatra.routing.StandardResponses.Implicits.fromString
+import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig}
+
+import scala.language.higherKinds
+
+trait IpResolver[F[_]] {
+  def ip: F[String]
+}
+
+class SamatraCatsExample[F[_] : Monad](ipResolver: IpResolver[F])(implicit m2http: F[HttpResp] => HttpResp) extends Controller {
+
+  get("/ip") { _ =>
+    for {
+      ip <- ipResolver.ip
+    } yield fromString(ip.toUpperCase)
+  }
+}
+
+object SamatraCatsExample {
+
+  import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+  import cats.instances.future._
+  import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+
+  import scala.concurrent.ExecutionContext.Implicits.global
+  import scala.concurrent.Future
+
+  val http: AsyncHttpClient = new DefaultAsyncHttpClient(new DefaultAsyncHttpClientConfig.Builder()
+    .setFollowRedirect(true)
+    .build()
+  )
+
+  class RealIpGetter(http : AsyncHttpClient) extends IpResolver[Future] {
+    def ipFromJson(json: String): String = json.substring(json.indexOf(""""origin": """") + 11, json.lastIndexOf('"'))
+
+    override def ip: Future[String] = http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFuture.map(ipFromJson)
+  }
+
+  def main(args: Array[String]): Unit =
+    new WebServer(8080)
+      .addHandler(new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", new SamatraCatsExample(new RealIpGetter(http)))
+        .printRoutesTo(System.out)
+      ).start()
+}
+```
+Use Id or any other monad for test
+```scala
+
+import com.springer.samatra.routing.Routings.{HttpResp, Routes}
+import com.springer.samatra.routing.StandardResponses.Halt
+import org.scalatest.FunSpec
+import org.scalatest.Matchers._
+import org.scalatest.concurrent.ScalaFutures
+import com.springer.samatra.testing.unit.ControllerTestHelpers._
+
+class SamatraTestCatsExample extends FunSpec with ScalaFutures {
+
+  it("should work with Id monad") {
+    import cats.Id
+
+    class FakeIpGetter extends IpResolver[Id] {
+      override def ip: Id[String] = "4.3.2.1"
+    }
+
+    val controller: Routes = new SamatraCatsExample(new FakeIpGetter)
+    val (status, _, _, body) = controller.get("/ip").run()
+
+    status shouldBe 200
+    new String(body) shouldBe "4.3.2.1"
+  }
+
+  it("should work with Future monad") {
+    import cats.instances.future._
+    import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+
+    import scala.concurrent.ExecutionContext.Implicits.global
+    import scala.concurrent.Future
+
+    class FakeIpGetter extends IpResolver[Future] {
+      override def ip: Future[String] = Future.successful("4.3.2.1")
+    }
+
+    val controller: Routes = new SamatraCatsExample(new FakeIpGetter)
+    val (status, _, _, body) = controller.get("/ip").run()
+
+    status shouldBe 200
+    new String(body) shouldBe "4.3.2.1"
+  }
+
+  it("should work with Option monad") {
+    import cats.instances.option._
+
+    class FakeIpGetter extends IpResolver[Option] {
+      override def ip: Option[String] = Some("4.3.2.1")
+    }
+
+    implicit val optToHttp: Option[HttpResp] => HttpResp = _.getOrElse(Halt(404))
+
+    val controller: Routes = new SamatraCatsExample(new FakeIpGetter)
+    val (status, _, _, body) = controller.get("/ip").run()
+
+    status shouldBe 200
+    new String(body) shouldBe "4.3.2.1"
+  }
+
+}
+```
