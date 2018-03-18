@@ -249,7 +249,7 @@ This is still a bit urg.. We're experimenting with [impromptu Async](https://git
 ```
 
 ### Abstract asynchronous code using cats.Monad
-I've not tried this in prod and I'm not even sure it's a good idea... But here's an example of testing controllers that abstracts away the wrapper type so you can test without worrying about Futures. 
+I've not tried this in prod and I'm not even sure it's a good idea... But here's an example of testing controllers that abstracts away Future specific code, inspired by [Scala with cats]( https://underscore.io/books/scala-with-cats/)
 ```sbt
 libraryDependencies += "org.typelevel" %% "cats-core" % "1.1.0"
 libraryDependencies += "org.scalatest" %% "scalatest" % "3.0.0" % "test"
