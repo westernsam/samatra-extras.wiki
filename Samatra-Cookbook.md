@@ -739,7 +739,7 @@ class ExampleUnitTest extends FunSpec with ScalaFutures {
 ## Functionally testing an application
 Samatra-testing provides utilities to test any servlet and filter in memory. You can also bake in stubs for your apps dependencies, and it's super quick.
 ```sbt
-libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-asynchttp" % "v1.4.1" % "test"
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-asynchttp" % "v1.8.2" % "test"
 ```
 
 ```scala
