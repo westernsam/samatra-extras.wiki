@@ -256,7 +256,7 @@ I've not tried this in prod and I'm not even sure it's a good idea... But here's
     libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.8.2" % "test"
 ```
 Use future for real
-``scala
+```scala
 package github.westernsam
 
 import cats.Monad
@@ -310,7 +310,9 @@ object SamatraCatsExample {
       ).start()
 }
 ```
+
 Use Id or any other monad for test
+
 ```scala
 
 import com.springer.samatra.routing.Routings.{HttpResp, Routes}
