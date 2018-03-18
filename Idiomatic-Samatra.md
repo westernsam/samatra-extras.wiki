@@ -248,12 +248,12 @@ This is still a bit urg.. We're experimenting with [impromptu Async](https://git
   }
 ```
 
-### Abstract asyncronous code using cats.Monad
-I've not tried this in prod and I'm not even sure it's a good idea... But here's an example of testing controllers that abstracts away services so you can test without worrying about Futures. 
+### Abstract asynchronous code using cats.Monad
+I've not tried this in prod and I'm not even sure it's a good idea... But here's an example of testing controllers that abstracts away the wrapper type so you can test without worrying about Futures. 
 ```sbt
-    libraryDependencies += "org.typelevel" %% "cats-core" % "1.1.0"
-    libraryDependencies += "org.scalatest" %% "scalatest" % "3.0.0" % "test"
-    libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.8.2" % "test"
+libraryDependencies += "org.typelevel" %% "cats-core" % "1.1.0"
+libraryDependencies += "org.scalatest" %% "scalatest" % "3.0.0" % "test"
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.8.2" % "test"
 ```
 Use future for real
 ```scala
