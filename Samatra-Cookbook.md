@@ -683,7 +683,7 @@ object MyController extends EnvConfiguredLogging with Logger {
 ## Unit testing a controller
 Use mocks, do what you like. But do consider giving up if your controller unit tests are providing more aggravation than value. [Functional tests can be fast too.](#functionally-testing-an-application)
 ```sbt
-libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.4.1" % "test"
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.8.2" % "test"
 ```
 ```scala
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
@@ -715,24 +715,24 @@ class ExampleUnitTest extends FunSpec with ScalaFutures {
   }
 
   it("is possible to match on the case classes returned from the route") {
-    whenReady(routes.get("/hello/sam")) { result =>
-      result shouldBe WithCookies(Seq(AddCookie("cookie", "expectedValue"))) {
+    val result: HttpResp = unwrapFutureResp(routes.get("/hello/sam", cookies = Seq(new Cookie("cookie", "expectedValue"))))
+    result shouldBe
+      WithCookies(Seq(AddCookie("cookie", "expectedValue"))) {
         WithHeaders("a" -> "b") {
           StringResp("sam")
         }
-      }
-    }
+      }  
   }
 
   it("is also possible to run the result of the request and look at statuscode, headers, cookies and body") {
-    whenReady(routes.get("/hello/sam")) { result =>
-      val (statusCode, headers, cookies, body) = result.run()
+    val result = routes.get("/hello/sam")
+    val (statusCode, headers, cookies, body) = result.run()
 
-      statusCode shouldBe 200
-      headers("a") shouldBe Seq("b")
-      cookies.head.getName shouldBe "cookie"
-      new String(body) shouldBe "sam"
-    }
+    statusCode shouldBe 200
+    headers("a") shouldBe Seq("b")
+    cookies.head.getName shouldBe "cookie"
+    new String(body) shouldBe "sam"
+    
   }
 }
 ```
