@@ -257,8 +257,6 @@ libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-t
 ```
 Use future for real
 ```scala
-package github.westernsam
-
 import cats.Monad
 import cats.syntax.functor._
 import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ensureOkBodyAsString
@@ -314,7 +312,6 @@ object SamatraCatsExample {
 Use Id or any other monad for test
 
 ```scala
-
 import com.springer.samatra.routing.Routings.{HttpResp, Routes}
 import com.springer.samatra.routing.StandardResponses.Halt
 import org.scalatest.FunSpec
