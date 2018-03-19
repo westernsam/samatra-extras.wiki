@@ -3,8 +3,8 @@ Samatra does not wish to be dogmatic. If you find value in using any code then u
 ## Table of contents
 * [Use Either to propagate errors](#use-either-to-propagate-errors)
 * [Use EitherT to propagate errors, when any Left should shortcut](#use-futureeither-eithert-to-propagate-errors-where-any-left-should-shortcut)
-* [Be careful to maximise parallelism](use-for-expressions--flatmap-to-define-dependencies-between-futures)
-* [Abstract asynchronous code using cats.Monad](abstract-asynchronous-code-using-catsmonad)
+* [Be careful to maximise parallelism](#use-for-expressions--flatmap-to-define-dependencies-between-futures)
+* [Abstract asynchronous code using cats.Monad](#abstract-asynchronous-code-using-catsmonad)
 
 ### Use Either to propagate errors
 We've followed the pattern described [here](https://typelevel.org/cats/datatypes/either.html#solution-2-adts-all-the-way-down) for error propagation. Either's are nice, but I like stack traces too, so the PrintStackTrace trait exists so that your Error types can wrap exceptions from the edges of your system and print stack traces in logs. Don't forget to include an [error page handler to log errors](Samatra-Cookbook#error-pages). What's nice about this is the separation of happy and sad cases at the end of your controller; it's like a DSL for translating errors into Http error codes. We recommend scalacOptions += "-Xfatal-warnings" so the match warnings become compiler errors. Failing to consider an error then stops compilation. Enough talk, let's see the code:
