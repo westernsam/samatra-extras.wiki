@@ -812,7 +812,7 @@ class ExampleFunctionalTest extends FunSpec with InMemoryBackend {
 ## In memory wiremock
 Sometime it's convenient to [wiremock](http://wiremock.org/) your dependencies - but without the need to spin up a server.
 ```sbt
-libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-wiremock" % "v1.4.1" % "test"
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-wiremock" % "v1.8.2" % "test"
 ```
 
 ```scala
@@ -876,7 +876,7 @@ class WiremockTest extends FunSpec {
 ## In memory htmlunitdriver
 There's also support for running web driver tests using htmlunit's driver:
 ```sbt
-libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-htmlunitdriver" % "v1.4.1" % "test"
+libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-htmlunitdriver" % "v1.8.2" % "test"
 ```
 
 ```scala
