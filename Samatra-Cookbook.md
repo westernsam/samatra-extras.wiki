@@ -948,7 +948,7 @@ class HtmlUnitTest extends FunSpec with InMemoryBackend {
 Not really Samatra - more a reminder to myself of the how to wrangle jetty to do as I command.
 ### Static resources
 ```scala
-import com.springer.samatra.extras.WebServer
+import com.springer.samatra.extras.core.jetty.WebServer
 import org.eclipse.jetty.server._
 import org.eclipse.jetty.server.handler.{ContextHandler, RequestLogHandler, ResourceHandler}
 
@@ -973,15 +973,16 @@ There are 4 different ways an error can be signalled to Jetty; the only way I kn
 ```scala
 
 import java.io.Writer
-import javax.servlet.http.HttpServletRequest
 
-import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.Logger
+import com.springer.samatra.extras.routeprinting.RoutePrinting
+import javax.servlet.http.HttpServletRequest
 import com.springer.samatra.routing.FutureResponses.Implicits._
 import com.springer.samatra.routing.Request
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Halt
 import org.eclipse.jetty.server.handler.ErrorHandler
-
 import scala.concurrent.Future
 
 object MyController extends Controller with Logger {
