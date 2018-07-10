@@ -713,11 +713,13 @@ Use mocks, do what you like. But do consider giving up if your controller unit t
 libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-testing-unit" % "v1.8.2" % "test"
 ```
 ```scala
+
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
-import com.springer.samatra.routing.Routings.{Controller, Routes}
+import com.springer.samatra.routing.Routings.{Controller, HttpResp, Routes}
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
 import com.springer.samatra.routing.StandardResponses.{AddCookie, StringResp, WithCookies, WithHeaders}
 import com.springer.samatra.testing.unit.ControllerTestHelpers._
+import javax.servlet.http.Cookie
 import org.scalatest.FunSpec
 import org.scalatest.Matchers._
 import org.scalatest.concurrent.ScalaFutures
@@ -748,18 +750,18 @@ class ExampleUnitTest extends FunSpec with ScalaFutures {
         WithHeaders("a" -> "b") {
           StringResp("sam")
         }
-      }  
+      }
   }
 
   it("is also possible to run the result of the request and look at statuscode, headers, cookies and body") {
-    val result = routes.get("/hello/sam")
+    val result: HttpResp = routes.get("/hello/sam", cookies = Seq(new Cookie("cookie", "expectedValue")))
     val (statusCode, headers, cookies, body) = result.run()
 
+    new String(body) shouldBe "sam"
     statusCode shouldBe 200
     headers("a") shouldBe Seq("b")
     cookies.head.getName shouldBe "cookie"
-    new String(body) shouldBe "sam"
-    
+
   }
 }
 ```
@@ -771,12 +773,10 @@ libraryDependencies += "com.github.springernature.samatra-testing" %% "samatra-t
 
 ```scala
 import java.nio.ByteBuffer
+
+import com.springer.samatra.extras.core.ApplicationError
 import javax.servlet._
 import javax.servlet.http.HttpServletResponse
-
-import com.springer.samatra.extras.ApplicationError
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{StatusCode, ensureOk}
-import com.springer.samatra.extras.responses.JettySpecificResponses.fromByteBuffer
 import com.springer.samatra.routing.FutureResponses.fromFutureWithTimeout
 import com.springer.samatra.routing.Routings.{Controller, Routes}
 import com.springer.samatra.routing.StandardResponses.Halt
@@ -785,7 +785,8 @@ import com.springer.samatra.testing.asynchttp.{InMemoryBackend, ServerConfig}
 import org.asynchttpclient.AsyncHttpClient
 import org.scalatest.FunSpec
 import org.scalatest.Matchers._
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk}
+import com.springer.samatra.extras.core.jetty.JettySpecificResponses.fromByteBuffer
 
 import scala.concurrent.ExecutionContext
 
@@ -847,9 +848,9 @@ import java.nio.ByteBuffer
 
 import com.github.tomakehurst.wiremock.client.WireMock
 import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, urlEqualTo}
-import com.springer.samatra.extras.ApplicationError
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk}
-import com.springer.samatra.extras.responses.JettySpecificResponses.fromByteBuffer
+import com.springer.samatra.extras.core.ApplicationError
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk}
+import com.springer.samatra.extras.core.jetty.JettySpecificResponses.fromByteBuffer
 import com.springer.samatra.routing.FutureResponses.fromFutureWithTimeout
 import com.springer.samatra.routing.Routings.{Controller, Routes}
 import com.springer.samatra.routing.StandardResponses.Halt
@@ -860,6 +861,7 @@ import org.scalatest.FunSpec
 import org.scalatest.Matchers._
 
 import scala.concurrent.ExecutionContext
+
 class WiremockTest extends FunSpec {
 
   implicit val ec: ExecutionContext = ExecutionContext.global
@@ -899,6 +901,7 @@ class WiremockTest extends FunSpec {
     result.getResponseBody shouldBe "hello"
   }
 }
+
 ```
 ## In memory htmlunitdriver
 There's also support for running web driver tests using htmlunit's driver:
