@@ -617,14 +617,17 @@ Experimental - this is about the only functionality on this page I have not depl
 The example uses rxscala to provide an event stream. 
 ```sbt
 libraryDependencies += "io.reactivex" %% "rxscala" % "0.26.5"
+libraryDependencies +="com.github.springernature.samatra-extras" %% "samatra-extras-websockets" % "v1.9.1"
 ```
 ```scala
+
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-import com.springer.samatra.extras.logging.EnvConfiguredLogging
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.{LogBackEnvConfiguredLogging, Logger}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.extras.websockets.WsRoutesHandler
-import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Html
 import com.springer.samatra.websockets.WsRoutings.{WS, WSController, WriteOnly}
@@ -670,7 +673,7 @@ class WSExamples(implicit ex: ExecutionContext) extends WSController {
   }
 }
 
-object MyController extends EnvConfiguredLogging with Logger {
+object MyController extends LogBackEnvConfiguredLogging with Logger {
   self =>
 
   implicit val ex: ExecutionContext = ExecutionContext.global
