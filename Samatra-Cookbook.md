@@ -1031,7 +1031,9 @@ You can use MetricsHandlers#gzipAndWebMetrics and MetricsHandlers#gzipWebAndRout
 ```scala
 import java.nio.file.Paths
 
-import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.Logger
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromFile
 import org.eclipse.jetty.server.handler.gzip.GzipHandler
