@@ -109,12 +109,16 @@ libraryDependencies += "org.typelevel" %% "cats-core" % "1.1.0"
 ```
 ```scala
 import java.io.Writer
-import javax.servlet.http.HttpServletRequest
 
+import javax.servlet.http.HttpServletRequest
 import cats.data.EitherT
 import cats.implicits._
-import com.springer.samatra.extras.{Logger, _}
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk, ensureOkBodyAsString}
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk, ensureOkBodyAsString}
+import com.springer.samatra.extras.core.PrintStackTrace
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.StatusCode
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.Logger
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
 import com.springer.samatra.routing.Request
 import com.springer.samatra.routing.Routings.Controller
