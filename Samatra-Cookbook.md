@@ -266,11 +266,12 @@ object MyController extends Controller {
 ```scala
 import java.io.{Reader, StringReader}
 
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.templating.TemplateResponse
+import com.springer.samatra.extras.mustache.MustacheRenderer
 import com.springer.samatra.extras.mustache.i18n.{I18N, InMemoryPropertiesLoader, Languages}
-import com.springer.samatra.extras.responses.{MustacheRenderer, TemplateResponse}
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
-
 object Templates extends Controller {
 
   private val templateReader: String => Reader = _ =>
@@ -301,7 +302,7 @@ object Templates extends Controller {
   implicit lazy val renderer: MustacheRenderer = new MustacheRenderer(Map.empty, templateReader, enableCache = false)
 
   get("/templates/:lang") { req =>
-    val lang = req.capture("lang")
+    val lang = req.captured("lang")
 
     TemplateResponse("_", Map(
       "i18n" -> new I18N(languages.translator(lang), renderer)
