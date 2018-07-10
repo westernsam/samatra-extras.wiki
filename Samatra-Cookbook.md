@@ -208,12 +208,17 @@ object MyController extends Controller {
 
 ## Working with templates (mustache)
 The inline template reader here is only for show; file and classpath loader are provided.
+```sbt
+libraryDependencies +="com.github.springernature.samatra-extras" %% "samatra-extras-mustache" % "v1.9.1"
+```
 
 ```scala
 import java.io.{Reader, StringReader}
 
-import com.springer.samatra.extras.responses.{MustacheRenderer, TemplateRenderer, TemplateResponse}
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.templating.{TemplateRenderer, TemplateResponse}
+import com.springer.samatra.extras.mustache.MustacheRenderer
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 
 object MyController extends Controller {
