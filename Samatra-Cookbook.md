@@ -325,7 +325,9 @@ Headers and Cookies should be fairly easy to work out from an example. There are
 * revalidate = weak ETag using etagStrategy. This can save work - it's up to you to generate the ETag value from the request
 
 ```scala
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.CacheStrategies
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
@@ -357,8 +359,9 @@ There's no specific abstraction provided for streaming. You can easily get the o
 ```scala
 import java.util.Random
 
-import com.springer.samatra.extras.asynchttp.ByteStream
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.asynchttp.ByteStream
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Halt
 import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
@@ -407,11 +410,14 @@ libraryDependencies += "org.json4s" %% "json4s-native" % "3.5.0"
 ```scala
 import javax.servlet.http.{HttpServletRequest, HttpServletResponse}
 
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
+import javax.servlet.http.{HttpServletRequest, HttpServletResponse}
 import com.springer.samatra.routing.Routings.{Controller, HttpResp}
 import com.springer.samatra.routing.StandardResponses.WithHeaders
 import org.json4s.JsonAST.{JObject, JString, JValue}
 import org.json4s.native.JsonMethods._
+
 import com.springer.samatra.routing.FutureResponses.Implicits._
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -467,17 +473,19 @@ If you're using statsd you're in luck! We probably need to abstract this a bit m
   * total
   * response time
 ```scala
-import com.springer.samatra.extras.asynchttp.MetricsCollectingAsyncHttp
-import com.springer.samatra.extras.metrics.MetricsHandlers.gzipWebAndRouteMetrics
-import com.springer.samatra.extras.metrics.{JvmMetricsCollector, JvmMetricsCollectorStatsDService, MetricsStatsdClient}
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.timgroup.statsd.{NonBlockingStatsDClient, StatsDClient}
 import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClientConfig}
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers._
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers._
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
+import com.springer.samatra.extras.statsd.MetricsStatsdClient
+import com.springer.samatra.extras.statsd.asynchttp.MetricsCollectingAsyncHttp
+import com.springer.samatra.extras.statsd.jvm.{JvmMetricsCollector, JvmMetricsCollectorStatsDService}
 import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
 import com.springer.samatra.routing.FutureResponses.Implicits._
+import com.springer.samatra.extras.statsd.jetty.MetricsHandlers.gzipWebAndRouteMetrics
 
 import scala.concurrent.ExecutionContext
 
@@ -552,10 +560,6 @@ Samatra-extras has built in support for logback classic. Extending EnvConfigured
 ```
 
 ```scala
-import com.springer.samatra.extras.asynchttp.MetricsCollectingAsyncHttp
-import com.springer.samatra.extras.logging.EnvConfiguredLogging
-import com.springer.samatra.extras.metrics.MetricsStatsdClient
-import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
@@ -563,12 +567,17 @@ import com.timgroup.statsd.{NonBlockingStatsDClient, StatsDClient}
 import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClientConfig}
 import org.eclipse.jetty.server.Slf4jRequestLog
 import org.eclipse.jetty.server.handler.RequestLogHandler
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ensureOkBodyAsString
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.ensureOkBodyAsString
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.{LogBackEnvConfiguredLogging, Logger}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
+import com.springer.samatra.extras.statsd.MetricsStatsdClient
+import com.springer.samatra.extras.statsd.asynchttp.MetricsCollectingAsyncHttp
 
 import scala.concurrent.ExecutionContext
 
-object MyController extends Controller with EnvConfiguredLogging with Logger {
+object MyController extends Controller with LogBackEnvConfiguredLogging with Logger {
   self =>
 
   implicit val ex: ExecutionContext = ExecutionContext.global
