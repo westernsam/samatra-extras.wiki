@@ -9,13 +9,21 @@ Samatra does not wish to be dogmatic. If you find value in using any code then u
 ### Use Either to propagate errors
 We've followed the pattern described [here](https://typelevel.org/cats/datatypes/either.html#solution-2-adts-all-the-way-down) for error propagation. Either's are nice, but I like stack traces too, so the PrintStackTrace trait exists so that your Error types can wrap exceptions from the edges of your system and print stack traces in logs. Don't forget to include an [error page handler to log errors](Samatra-Cookbook#error-pages). What's nice about this is the separation of happy and sad cases at the end of your controller; it's like a DSL for translating errors into Http error codes. We recommend scalacOptions += "-Xfatal-warnings" so the match warnings become compiler errors. Failing to consider an error then stops compilation. Enough talk, let's see the code:
 ```scala
-import com.springer.samatra.extras._
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk, ensureOkBodyAsString}
+import java.io.Writer
+
+import com.springer.samatra.extras.core.PrintStackTrace
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, StatusCode, ensureOk, ensureOkBodyAsString}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.Logger
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+import com.springer.samatra.routing.Request
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Halt
 import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
+import javax.servlet.http.HttpServletRequest
 import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig, Response}
+import org.eclipse.jetty.server.handler.ErrorHandler
 
 import scala.concurrent.{ExecutionContext, Future}
 
