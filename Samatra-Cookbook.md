@@ -63,7 +63,8 @@ The giterate template also provides a .testenv for test prooperties.
 Named path params and regex, GET, HEAD, POST - you can guess the rest.
 
 ```scala
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.{Controller, HeadersOnly}
 import com.springer.samatra.routing.StandardResponses.Implicits._
 import com.springer.samatra.routing.StandardResponses.Redirect
@@ -86,10 +87,14 @@ object MyController extends Controller {
 ```
 
 ## Working with XML
+```sbt
+libraryDependencies += "com.github.springernature.samatra-extras" %% "samatra-extras-xml" % "v1.9.1"
+```
 ```scala
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
-import com.springer.samatra.extras.responses.XmlResponses.fromXmlResponse
+import com.springer.samatra.extras.xml.XmlResponses.fromXmlResponse
 
 object MyController extends Controller {
   get("/xml") { _ => <xml><hi></hi></xml> }
