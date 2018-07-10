@@ -1066,7 +1066,9 @@ keytool -genkey -alias sitename -keyalg RSA -keystore keystore.jks -keysize 2048
 ```scala
 import java.nio.file.Paths
 
-import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.Logger
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromFile
 import org.eclipse.jetty.server._
@@ -1108,7 +1110,9 @@ object MyController extends Controller with Logger {
 ```scala
 import java.nio.file.Paths
 
-import com.springer.samatra.extras.{Logger, RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.logging.Logger
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromFile
 import org.eclipse.jetty.security._
