@@ -1163,7 +1163,8 @@ libraryDependencies += "org.eclipse.jetty.http2" % "http2-server" % "9.4.7.v2017
 ```
 
 ```scala
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
 import org.eclipse.jetty.http2.server.HTTP2CServerConnectionFactory
