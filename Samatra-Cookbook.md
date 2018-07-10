@@ -114,8 +114,9 @@ object MyController extends Controller {
 Samatra-extras comes with a primitive Map -> Json HttpResponse. However, If you plan to do lots with json it's recommended you [add your own HttpResp](#adding-your-own-httpresp-types) for your choice of json library
 
 ```scala
-import com.springer.samatra.extras.responses.JsonResponses.JsonResponse
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.json.JsonResponses.JsonResponse
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 
 object MyController extends Controller {
@@ -135,7 +136,8 @@ object MyController extends Controller {
 When you return a future from a controller, it's no longer run on the jetty thread. You need to specify an implicit execution context for the future to be run on. The future can wrap anything that can be converted into a HttpResp.
 
 ```scala
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.FutureResponses.Implicits._
 import com.springer.samatra.routing.Routings.Controller
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
@@ -167,13 +169,15 @@ Samatra doesn't care what you do. But it'll go easier for you if you use async h
 If you use [async http client](https://github.com/AsyncHttpClient/async-http-client) as your http client you can [test in memory](#functional-testing-an-application), and your solution will be async, non-blocking and webscale
 
 ```scala
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.{ensureOkBodyAsString, ensureOk}
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.Controller
 import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig}
 import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
 import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
+
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.{ensureOk, ensureOkBodyAsString, ListenableFutureOps}
 import scala.concurrent.ExecutionContext
 
 object MyController extends Controller {
