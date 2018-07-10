@@ -277,8 +277,9 @@ Use future for real
 ```scala
 import cats.Monad
 import cats.syntax.functor._
-import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ensureOkBodyAsString
-import com.springer.samatra.extras.{RoutePrinting, WebServer, WebappContextHandler}
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.ensureOkBodyAsString
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.routeprinting.RoutePrinting
 import com.springer.samatra.routing.Routings.{Controller, HttpResp}
 import com.springer.samatra.routing.StandardResponses.Implicits.fromString
 import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig}
@@ -300,7 +301,7 @@ class SamatraCatsExample[F[_] : Monad](ipResolver: IpResolver[F])(implicit m2htt
 
 object SamatraCatsExample {
 
-  import com.springer.samatra.extras.asynchttp.AsyncHttpHelpers.ListenableFutureOps
+  import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.ListenableFutureOps
   import cats.instances.future._
   import com.springer.samatra.routing.FutureResponses.Implicits.fromFuture
 
