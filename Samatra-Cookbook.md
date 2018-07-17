@@ -13,7 +13,8 @@
 * [Headers, Caching and Cookies](#headers-caching-and-cookies)
 * [Streaming](#streaming)
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
-* [Metrics](#metrics)
+* [Statsd](#statsd)
+* [New Relic](#new relic)
 * [Logging](#logging)
 * [Websockets](#websockets)
 * [Unit testing a controller](#unit-testing-a-controller)
@@ -449,8 +450,8 @@ object MyController extends Controller {
     ).start()
 }
 ```
-## Metrics
-If you're using statsd you're in luck! We probably need to abstract this a bit more for other metrics monitoring; the current infrastructure is pretty statsd specific. Let's assume you're using statsd for now... what do you get:
+## Statsd
+If you're using statsd you're in luck! Samatra-extras comes with a lot of statsd telemetry included out of the box:
 * Jvm and OS level stats
   * Heap
   * Non-heap
@@ -541,6 +542,52 @@ object MyController extends Controller {
 2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Incrementing metrics counter webapp._whoami.responses.2xx
 2017-12-04 12:19:41,828 [scala-execution-context-global-26] INFO  c.s.s.e.metrics.MetricsStatsdClient$ - Recording execution time metric (webapp._whoami.responsetime, 1040)
 ```
+## New Relic
+Samatra-extras includes integration with [NewRelic](https://newrelic.com/). Wrap you jetty handler with NewRelicHandler to track samatra routes:
+
+```
+import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, _}
+import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
+import com.springer.samatra.extras.newrelic.NewRelicHandler
+import com.springer.samatra.extras.routeprinting.RoutePrinting
+import com.springer.samatra.routing.FutureResponses.Implicits._
+import com.springer.samatra.routing.Routings.Controller
+import com.springer.samatra.routing.StandardResponses.Implicits.fromInputStream
+import org.asynchttpclient.{AsyncHttpClient, DefaultAsyncHttpClient, DefaultAsyncHttpClientConfig}
+
+import scala.concurrent.ExecutionContext
+
+object MyController extends Controller {
+
+  implicit val ex: ExecutionContext = ExecutionContext.global
+
+  def ipFromJson(json: String): String = json.substring(json.indexOf(""""origin": """") + 11, json.lastIndexOf('"'))
+
+  //record metrics on http dependencies
+  val http: AsyncHttpClient = new DefaultAsyncHttpClient(
+    new DefaultAsyncHttpClientConfig.Builder()
+      .setKeepAlive(true)
+      .setFollowRedirect(true).build()
+  )
+
+  get("/whoami") { _ =>
+    for {
+      ip <- http.prepareGet("http://httpbin.org/ip").execute(ensureOkBodyAsString).toFuture.map(ipFromJson)
+      r <- http.prepareGet(s"https://www.whois.com/whois/$ip").execute(ensureOk).toFuture
+    } yield r.getResponseBodyAsStream
+  }
+
+  def main(args: Array[String]): Unit =
+    new WebServer(8080)
+      //wrap with NewRelicHandler
+      .addHandler(NewRelicHandler(
+      new WebappContextHandler with RoutePrinting {}
+        .addRoutes("/*", MyController)
+        .printRoutesTo(System.out))
+    ).start()
+}
+```
+
 ## Logging
 Samatra-extras has built in support for logback classic. Extending EnvConfiguredLogging allows the LOGBACK_XML_PATH env property to set the logback xml configuration. [Sentry](https://docs.sentry.io/clients/java/modules/logback/), [log stash](https://github.com/logstash/logstash-logback-encoder) or whatever appenders you want can be set up there. Samatra-extras also provides a Logger trait for convenience. The example below also shows logging requests from jetty and aysnchttpclient.
 
