@@ -14,7 +14,7 @@
 * [Streaming](#streaming)
 * [Adding your own HttpResp's](#adding-your-own-httpresps)
 * [Statsd](#statsd)
-* [New Relic](#new relic)
+* [New Relic](#new-relic)
 * [Logging](#logging)
 * [Websockets](#websockets)
 * [Unit testing a controller](#unit-testing-a-controller)
