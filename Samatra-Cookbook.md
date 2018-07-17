@@ -545,7 +545,7 @@ object MyController extends Controller {
 ## New Relic
 Samatra-extras includes integration with [NewRelic](https://newrelic.com/). Wrap you jetty handler with NewRelicHandler to track samatra routes:
 
-```
+```scala
 import com.springer.samatra.extras.core.asynchttp.AsyncHttpHelpers.{ListenableFutureOps, _}
 import com.springer.samatra.extras.core.jetty.{WebServer, WebappContextHandler}
 import com.springer.samatra.extras.newrelic.NewRelicHandler
