@@ -599,7 +599,7 @@ Samatra-extras has built in support for logback classic. Extending EnvConfigured
             <pattern>%date [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
-    <logger name="com.springer.samatra.extras.asynchttp" level="DEBUG"/>
+   <logger name="com.springer.samatra.extras.statsd.asynchttp" level="DEBUG"/>
     <root level="${LOG_LEVEL}">
         <appender-ref ref="Console"/>
     </root>
