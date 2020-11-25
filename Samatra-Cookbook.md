@@ -31,7 +31,7 @@
 
 ## Start a new project
 ```bash
-➜  projects ./sbt new springernature/samatra.g8            
+➜  projects ./sbt new westernsam/samatra.g8            
 Java HotSpot(TM) 64-Bit Server VM warning: ignoring option MaxPermSize=256M; support was removed in 8.0
 [info] Loading global plugins from /home/sam/.sbt/0.13/plugins
 [info] Updating {file:/home/sam/.sbt/0.13/plugins/}global-plugins...
