@@ -50,7 +50,7 @@ Template applied in ./myproject
 
 ### from the command line
 ```bash
-source .runenv ; ./sbt run
+source .runenv ; sbt run
 ```
 
 ### from intellij
